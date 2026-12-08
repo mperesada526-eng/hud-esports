@@ -1,5 +1,5 @@
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { PandaScoreMatch, PandaScoreTeam } from '@/types/pandascore';
+import { PandaScoreMatch, PandaScoreTeam } from './types';
 import { PlayerRosterItem } from '@/types/database';
 import { slugify } from '@/lib/utils/slug';
 
