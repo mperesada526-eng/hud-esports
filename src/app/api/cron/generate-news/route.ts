@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { generateArticlesForUpcomingMatches } from '@/lib/gemini/articles';
 
 export const dynamic = 'force-dynamic';
