@@ -260,6 +260,8 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
       await upsertTeamsFromMatches(supabase, allMatches, dbSlug);
 
       // 2. Формируем строки для таблицы `matches`
+      const eightHoursAgoMs = Date.now() - 8 * 60 * 60 * 1000;
+
       const matchRows = allMatches.map((match) => {
         const opp1 = match.opponents?.[0]?.opponent || null;
         const opp2 = match.opponents?.[1]?.opponent || null;
@@ -282,18 +284,28 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
 
         const bestStream = extractBestStream(match.streams_list);
 
+        const scheduledIso =
+          match.scheduled_at || match.begin_at || new Date().toISOString();
+        const scheduledMs = new Date(scheduledIso).getTime();
+
+        // Если PandaScore забыл закрыть старый матч, который начался более 8 часов назад, принудительно ставим finished
+        const normalizedStatus =
+          match.status === 'running' &&
+          !Number.isNaN(scheduledMs) &&
+          scheduledMs < eightHoursAgoMs
+            ? 'finished'
+            : match.status;
+
         return {
           pandascore_id: match.id,
           slug: buildMatchSlug(team1Name, team2Name, match.id),
           videogame: dbSlug,
-          status: match.status,
-          scheduled_at:
-            match.scheduled_at || match.begin_at || new Date().toISOString(),
+          status: normalizedStatus,
+          scheduled_at: scheduledIso,
           begin_at: match.begin_at || null,
           end_at: match.end_at || null,
           number_of_games: match.number_of_games || 1,
           league_name: match.league?.name || 'Турнір',
-          league_logo: match.league?.image_url || null,
           serie_name: match.serie?.full_name || match.serie?.name || null,
           tournament_name: match.tournament?.name || null,
           team1_id: opp1?.id || null,
