@@ -235,8 +235,20 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
 
   for (const { apiSlug, dbSlug } of games) {
     try {
-      // Параллельно запрашиваем текущие (running), предстоящие (upcoming) и недавние завершенные (past) матчи
-      const [running, upcoming, past] = await Promise.all([
+      // 0. Достаем из нашей БД все матчи, которые сейчас висят в статусе running,
+      // чтобы точечно запросить их актуальный статус и финальный счет по ID
+      const { data: dbRunningRows } = await supabase
+        .from('matches')
+        .select('pandascore_id')
+        .eq('videogame', dbSlug)
+        .eq('status', 'running');
+
+      const trackedRunningIds = (dbRunningRows || [])
+        .map((r) => r.pandascore_id)
+        .filter(Boolean);
+
+      // Параллельно запрашиваем running, upcoming, past (100 шт.) и точечно trackedRunningIds
+      const [running, upcoming, past, trackedFresh] = await Promise.all([
         fetchPandaScore<PandaScoreMatch[]>(
           `/${apiSlug}/matches/running?page[size]=50`
         ),
@@ -244,13 +256,19 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
           `/${apiSlug}/matches/upcoming?sort=scheduled_at&page[size]=50`
         ),
         fetchPandaScore<PandaScoreMatch[]>(
-          `/${apiSlug}/matches/past?sort=-end_at&page[size]=40`
+          `/${apiSlug}/matches/past?sort=-end_at&page[size]=100`
         ),
+        trackedRunningIds.length > 0
+          ? fetchPandaScore<PandaScoreMatch[]>(
+              `/matches?filter[id]=${trackedRunningIds.slice(0, 50).join(',')}&page[size]=50`
+            )
+          : Promise.resolve([] as PandaScoreMatch[]),
       ]);
 
-      // Объединяем и убираем возможные дубликаты по match.id
+      // Объединяем и убираем дубликаты: trackedFresh и past идут последними,
+      // чтобы самый свежий финальный счет и статус победили
       const uniqueMatchesMap = new Map<number, PandaScoreMatch>();
-      for (const m of [...running, ...upcoming, ...past]) {
+      for (const m of [...running, ...upcoming, ...past, ...trackedFresh]) {
         uniqueMatchesMap.set(m.id, m);
       }
 
@@ -260,7 +278,8 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
       await upsertTeamsFromMatches(supabase, allMatches, dbSlug);
 
       // 2. Формируем строки для таблицы `matches`
-      const eightHoursAgoMs = Date.now() - 8 * 60 * 60 * 1000;
+      // Даем матчу до 7 часов жизни в LIVE, чтобы не закрыть затяжной BO3/BO5 раньше финального счета
+      const sevenHoursAgoMs = Date.now() - 7 * 60 * 60 * 1000;
 
       const matchRows = allMatches.map((match) => {
         const opp1 = match.opponents?.[0]?.opponent || null;
@@ -286,13 +305,14 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
 
         const scheduledIso =
           match.scheduled_at || match.begin_at || new Date().toISOString();
-        const scheduledMs = new Date(scheduledIso).getTime();
+        const actualStartIso = match.begin_at || scheduledIso;
+        const actualStartMs = new Date(actualStartIso).getTime();
 
-        // Если PandaScore забыл закрыть старый матч, который начался более 8 часов назад, принудительно ставим finished
+        // Закрываем принудительно только если матч висит в running больше 7 часов
         const normalizedStatus =
           match.status === 'running' &&
-          !Number.isNaN(scheduledMs) &&
-          scheduledMs < eightHoursAgoMs
+          !Number.isNaN(actualStartMs) &&
+          actualStartMs < sevenHoursAgoMs
             ? 'finished'
             : match.status;
 
@@ -344,10 +364,10 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
       }
 
       // 3. Автоочистка "зависших" LIVE-матчей:
-      // Если матч не пришел в актуальном списке running, но в нашей БД он старше 6 часов — переводим в finished
+      // Если матч не пришел в актуальном списке running от PandaScore, а в нашей БД он старше 30 минут — переводим в finished
       const activeRunningIds = running.map((m) => m.id);
-      const sixHoursAgo = new Date(
-        Date.now() - 6 * 60 * 60 * 1000
+      const thirtyMinutesAgo = new Date(
+        Date.now() - 30 * 60 * 1000
       ).toISOString();
 
       let cleanupQuery = supabase
@@ -355,7 +375,7 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
         .update({ status: 'finished', updated_at: new Date().toISOString() })
         .eq('videogame', dbSlug)
         .eq('status', 'running')
-        .lt('scheduled_at', sixHoursAgo);
+        .lt('scheduled_at', thirtyMinutesAgo);
 
       if (activeRunningIds.length > 0) {
         cleanupQuery = cleanupQuery.not(
@@ -367,9 +387,9 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
 
       await cleanupQuery;
 
-      // Дополнительно: если даже в самом PandaScore тир-3 матч завис в running больше 14 часов — закрываем его
-      const fourteenHoursAgo = new Date(
-        Date.now() - 14 * 60 * 60 * 1000
+      // 3. Страховочная очистка только для совсем "зомби"-матчей старше 7 часов
+      const sevenHoursAgoIso = new Date(
+        Date.now() - 7 * 60 * 60 * 1000
       ).toISOString();
 
       await supabase
@@ -377,7 +397,7 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
         .update({ status: 'finished', updated_at: new Date().toISOString() })
         .eq('videogame', dbSlug)
         .eq('status', 'running')
-        .lt('scheduled_at', fourteenHoursAgo);
+        .lt('scheduled_at', sevenHoursAgoIso);
 
       if (dbSlug === 'cs2') {
         stats.cs2Synced = matchRows.length;
