@@ -28,7 +28,28 @@ async function getMatchesFromSupabase(): Promise<MatchRecord[]> {
       return [];
     }
 
-    return (data as MatchRecord[]) || [];
+    const rawMatches = (data as MatchRecord[]) || [];
+
+    // Отсекаем зависшие матчи:
+    // 1. "Ближайшие" (not_started), которые должны были начаться больше 1 часа назад
+    // 2. "LIVE" (running), которые начались больше 7 часов назад
+    const oneHourAgo = Date.now() - 60 * 60 * 1000;
+    const sevenHoursAgo = Date.now() - 7 * 60 * 60 * 1000;
+
+    return rawMatches.filter((match) => {
+      if (!match.scheduled_at) return match.status !== 'not_started';
+      const startTime = new Date(match.scheduled_at).getTime();
+
+      if (match.status === 'not_started' && startTime < oneHourAgo) {
+        return false;
+      }
+
+      if (match.status === 'running' && startTime < sevenHoursAgo) {
+        return false;
+      }
+
+      return true;
+    });
   } catch (err) {
     console.error('Помилка підключення до Supabase:', err);
     return [];
