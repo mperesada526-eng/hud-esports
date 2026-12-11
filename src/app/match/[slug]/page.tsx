@@ -197,8 +197,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
   const isFinished = match.status === 'finished';
   const isCs2 = match.videogame === 'cs2';
   const isFortnite = match.videogame === 'fortnite';
-
-  const team1Roster = match.rosters?.team1 || [];
+const team1Roster = match.rosters?.team1 || [];
   const team2Roster = match.rosters?.team2 || [];
 
   const seoParagraph =
@@ -275,7 +274,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
               className={`px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider ${
                 isCs2
                   ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
-                  : isFortnite ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                  : isFortnite ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : isFortnite ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : 'bg-red-500/15 text-red-400 border border-red-500/30'
               }`}
             >
               {isCs2 ? 'Counter-Strike 2' : isFortnite ? 'Fortnite' : 'Dota 2'}
@@ -301,7 +300,18 @@ export default async function MatchPage({ params }: MatchPageProps) {
         </div>
 
         {/* РџСЂРѕС‚РёРІРѕСЃС‚РѕСЏРЅРёРµ РєРѕРјР°РЅРґ Рё СЃС‡РµС‚ */}
-        {isFortnite ? (<div className="py-8 flex flex-col items-center text-center gap-4"><div className="p-4 rounded-2xl bg-zinc-950/90 border border-purple-500/30"><TeamLogo src={match.team1_logo} alt={match.team1_name} size={72} /></div><span className="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold uppercase tracking-wider">{isLive ? "LIVE турнір триває" : isFinished ? "Турнір завершено" : `Старт о ${formatKyivTime(match.scheduled_at)}`}</span><h1 className="text-2xl sm:text-3xl font-black text-white">{match.team1_name}</h1><p className="text-sm text-zinc-400">Офіційний турнір Fortnite Competitive • Battle Royale Lobby</p></div>) : (<div className="py-8 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-6 sm:gap-8">
+        {isFortnite ? (
+          <div className="py-8 flex flex-col items-center text-center gap-4">
+            <div className="p-4 rounded-2xl bg-zinc-950/90 border border-purple-500/30">
+              <TeamLogo src={match.team1_logo} alt={match.team1_name} size={72} />
+            </div>
+            <span className="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold uppercase tracking-wider">
+              {isLive ? "LIVE турнір триває" : isFinished ? "Турнір завершено" : `Старт о ${formatKyivTime(match.scheduled_at)}`}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-white">{match.team1_name}</h2>
+            <p className="text-sm text-zinc-400">Офіційний турнір Fortnite Competitive • Формат Battle Royale (EU Lobby)</p>
+          </div>
+        ) : (<div className="py-8 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-6 sm:gap-8">
           {/* РљРѕРјР°РЅРґР° 1 */}
           <div className="flex flex-col items-center text-center gap-3">
             {match.team1_slug ? (
@@ -414,6 +424,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
           </div>
         </div>
 
+        )}
         {/* H1 SEO Р·Р°РіРѕР»РѕРІРѕРє РјР°С‚С‡Р° */}
         <h1 className="text-center text-base sm:text-lg font-bold text-zinc-300 pt-4 border-t border-zinc-800/80">
           {match.team1_name} вЂ” {match.team2_name}: РґРёРІРёС‚РёСЃСЊ РѕРЅР»Р°Р№РЅ, СЂРѕР·РєР»Р°Рґ С‚Р°
@@ -480,4 +491,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
     </div>
   );
 }
+
+
+
 
