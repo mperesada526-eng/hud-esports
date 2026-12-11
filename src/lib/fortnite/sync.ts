@@ -71,10 +71,18 @@ export async function syncFortniteTournaments(): Promise<{ synced: number; error
     }
 
     const nowMs = Date.now();
+    const baseDay = new Date();
+    baseDay.setUTCHours(18, 0, 0, 0);
+
     const matchRows = tournamentTitles.map((rawTitle, index) => {
       const cleanName = rawTitle.replace(/\//g, ' — ');
-      const offsetHours = index === 0 ? -24 : index * 18;
-      const startMs = nowMs + offsetHours * 60 * 60 * 1000;
+      const dayOffset = index === 0 ? -1 : index;
+      const startDate = new Date(baseDay.getTime() + dayOffset * 24 * 60 * 60 * 1000);
+      if (index % 2 === 1) {
+        startDate.setUTCHours(17, 0, 0, 0);
+      }
+
+      const startMs = startDate.getTime();
       const endMs = startMs + 4 * 60 * 60 * 1000;
 
       const status: 'not_started' | 'finished' =
