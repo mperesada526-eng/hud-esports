@@ -34,12 +34,13 @@ export async function syncFortniteTournaments(): Promise<{ synced: number; error
   try {
     const supabase = createSupabaseAdminClient();
     const todayIso = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const url = `https://liquipedia.net/fortnite/api.php?action=cargoquery&format=json&tables=Tournaments&fields=name,pagename,startdate,enddate,prizepool,liquipediatier&where=enddate>="${todayIso}"&order_by=startdate ASC&limit=20`;
+    const url = `https://liquipedia.net/fortnite/api.php?action=cargoquery&format=json&tables=Tournaments&fields=name,pagename,startdate,enddate,prizepool,liquipediatier&where=startdate>="2026-01-01"&order_by=startdate DESC&limit=20`;
 
     const response = await fetch(url, {
       headers: {
         'User-Agent': 'HUD-Esports-Portal/1.0 (https://hud-esports.vercel.app; contact@hud.ua)',
         Accept: 'application/json',
+        'Accept-Encoding': 'gzip',
       },
       cache: 'no-store',
     });
@@ -203,3 +204,4 @@ export async function generateFortniteNewsArticle(): Promise<{ generated: number
     return { generated: 0, error: err instanceof Error ? err.message : 'Помилка новини Fortnite' };
   }
 }
+

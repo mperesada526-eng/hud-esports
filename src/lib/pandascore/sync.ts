@@ -435,5 +435,7 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
   }
 
   await syncFortniteTournaments();
-  return stats;
+  const fnRes = await syncFortniteTournaments();
+  return { ...stats, fortniteSynced: fnRes.synced, fortniteError: fnRes.error || null };
 }
+
