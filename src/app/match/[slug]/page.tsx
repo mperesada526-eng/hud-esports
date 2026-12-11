@@ -481,7 +481,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-orange-400" />
               <h2 className="text-base sm:text-lg font-bold text-white">
-                Анонс та огляд матчу {match.team1_name} — {match.team2_name}
+                {isFortnite ? `Анонс та огляд турніру ${match.team1_name}` : `Анонс та огляд матчу ${match.team1_name} — ${match.team2_name}`}
               </h2>
             </div>
             <p className="text-sm text-zinc-300 leading-relaxed">
