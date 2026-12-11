@@ -436,6 +436,8 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
 
 
   const fnRes = await syncFortniteTournaments();
-  return { ...stats, fortniteSynced: fnRes.synced, fortniteError: fnRes.error || null };
+  if (fnRes.error) { stats.errors.push(fnRes.error); }
+  return stats;
 }
+
 
