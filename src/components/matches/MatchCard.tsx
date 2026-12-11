@@ -1,4 +1,4 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { Tv, Trophy, Flame } from 'lucide-react';
 import { MatchRecord } from '@/types/database';
 import { formatKyivDayLabel, formatKyivTime } from '@/lib/utils/date';
@@ -12,6 +12,7 @@ export function MatchCard({ match }: MatchCardProps) {
   const isLive = match.status === 'running';
   const isFinished = match.status === 'finished';
   const isCs2 = match.videogame === 'cs2';
+  const isFortnite = match.videogame === 'fortnite';
 
   const hasUkrainianStream = match.streams?.some((s) => s.language === 'uk');
   const hasAnyStream = (match.streams?.length || 0) > 0;
@@ -48,10 +49,12 @@ export function MatchCard({ match }: MatchCardProps) {
               className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider ${
                 isCs2
                   ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
+                  : isFortnite
+                  ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
                   : 'bg-red-500/15 text-red-400 border border-red-500/30'
               }`}
             >
-              {isCs2 ? 'CS2' : 'Dota 2'}
+              {isCs2 ? 'CS2' : isFortnite ? 'Fortnite' : 'Dota 2'}
             </span>
 
             {/* Статус или время по Киеву */}
@@ -83,7 +86,7 @@ export function MatchCard({ match }: MatchCardProps) {
               </span>
             )}
             <span className="text-[11px] font-medium text-zinc-500 bg-zinc-800/80 px-1.5 py-0.5 rounded">
-              BO{match.number_of_games}
+              {isFortnite ? 'FNCS' : `BO${match.number_of_games}`}
             </span>
           </div>
         </div>
@@ -112,7 +115,11 @@ export function MatchCard({ match }: MatchCardProps) {
 
           {/* Счет или VS */}
           <div className="flex flex-col items-center justify-center px-2.5 py-1 rounded-lg bg-zinc-950/90 border border-zinc-800/80 min-w-[68px]">
-            {isLive || isFinished ? (
+            {isFortnite ? (
+              <span className="text-xs font-bold text-purple-400 uppercase tracking-wider">
+                FNCS
+              </span>
+            ) : isLive || isFinished ? (
               <div className="flex items-center gap-1.5 text-sm sm:text-base font-extrabold tracking-tight">
                 <span
                   className={
@@ -144,7 +151,7 @@ export function MatchCard({ match }: MatchCardProps) {
               </span>
             )}
             <span className="hidden sm:block text-[10px] text-zinc-500 font-medium leading-none mt-0.5">
-              BO{match.number_of_games}
+              {isFortnite ? 'Battle Royale' : `BO${match.number_of_games}`}
             </span>
           </div>
 

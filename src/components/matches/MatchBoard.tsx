@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useMemo, useEffect } from 'react';
 import { Radio, Calendar, CheckCircle2, SearchX } from 'lucide-react';
@@ -19,17 +19,18 @@ export function MatchBoard({
   initialOnlyUa = false,
 }: MatchBoardProps) {
   const normalizedInitialGame: GameFilter =
-    initialGame === 'cs2' || initialGame === 'dota2' ? initialGame : 'all';
+    initialGame === 'cs2' || initialGame === 'dota2' || initialGame === 'fortnite'
+      ? initialGame
+      : 'all';
 
-  const [selectedGame, setSelectedGame] = useState<GameFilter>(
-    normalizedInitialGame
-  );
+  const [selectedGame, setSelectedGame] = useState<GameFilter>(normalizedInitialGame);
   const [onlyUkrainian, setOnlyUkrainian] = useState<boolean>(initialOnlyUa);
 
-  // Синхронизируем состояние при переходе по ссылкам в Header/Footer
   useEffect(() => {
     setSelectedGame(
-      initialGame === 'cs2' || initialGame === 'dota2' ? initialGame : 'all'
+      initialGame === 'cs2' || initialGame === 'dota2' || initialGame === 'fortnite'
+        ? initialGame
+        : 'all'
     );
   }, [initialGame]);
 
@@ -37,7 +38,6 @@ export function MatchBoard({
     setOnlyUkrainian(Boolean(initialOnlyUa));
   }, [initialOnlyUa]);
 
-  // Фильтрация и распределение матчей по категориям
   const { liveMatches, upcomingMatches, finishedMatches, uaMatchesCount } =
     useMemo(() => {
       const byGame = initialMatches.filter((m) =>
@@ -54,24 +54,21 @@ export function MatchBoard({
         .filter((m) => m.status === 'running')
         .sort(
           (a, b) =>
-            new Date(a.scheduled_at).getTime() -
-            new Date(b.scheduled_at).getTime()
+            new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
         );
 
       const upcoming = filtered
         .filter((m) => m.status === 'not_started')
         .sort(
           (a, b) =>
-            new Date(a.scheduled_at).getTime() -
-            new Date(b.scheduled_at).getTime()
+            new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
         );
 
       const finished = filtered
         .filter((m) => m.status === 'finished')
         .sort(
           (a, b) =>
-            new Date(b.scheduled_at).getTime() -
-            new Date(a.scheduled_at).getTime()
+            new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime()
         );
 
       return {
@@ -89,12 +86,12 @@ export function MatchBoard({
     <div className="space-y-8">
       {/* Панель фильтров */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3 sm:p-4 rounded-2xl bg-[#18181b] border border-zinc-800/90">
-        {/* Переключатель игр: Всі / CS2 / Dota 2 */}
-        <div className="flex items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800/80 self-start sm:self-auto">
+        {/* Переключатель игр: Всі / CS2 / Dota 2 / Fortnite */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800/80 self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setSelectedGame('all')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
               selectedGame === 'all'
                 ? 'bg-emerald-500 text-zinc-950 shadow-sm'
                 : 'text-zinc-400 hover:text-white'
@@ -105,7 +102,7 @@ export function MatchBoard({
           <button
             type="button"
             onClick={() => setSelectedGame('cs2')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
               selectedGame === 'cs2'
                 ? 'bg-orange-500 text-zinc-950 shadow-sm'
                 : 'text-zinc-400 hover:text-orange-400'
@@ -116,13 +113,24 @@ export function MatchBoard({
           <button
             type="button"
             onClick={() => setSelectedGame('dota2')}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
               selectedGame === 'dota2'
                 ? 'bg-red-500 text-white shadow-sm'
                 : 'text-zinc-400 hover:text-red-400'
             }`}
           >
             Dota 2
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedGame('fortnite')}
+            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+              selectedGame === 'fortnite'
+                ? 'bg-purple-500 text-white shadow-sm'
+                : 'text-zinc-400 hover:text-purple-400'
+            }`}
+          >
+            Fortnite
           </button>
         </div>
 
@@ -158,8 +166,7 @@ export function MatchBoard({
             Матчів за обраними фільтрами не знайдено
           </h3>
           <p className="text-sm text-zinc-400 mt-1 max-w-md">
-            Спробуйте скинути фільтр українських команд або обрати іншу
-            дисципліну.
+            Спробуйте скинути фільтр українських команд або обрати іншу дисципліну.
           </p>
           {onlyUkrainian && (
             <button
@@ -204,7 +211,7 @@ export function MatchBoard({
           <div className="flex items-center gap-2.5">
             <Calendar className="w-5 h-5 text-orange-400" />
             <h2 className="text-xl font-extrabold text-white tracking-tight">
-              Найближчі матчі
+              Найближчі матчі та турніри
             </h2>
             <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
               {upcomingMatches.length}

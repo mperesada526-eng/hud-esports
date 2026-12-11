@@ -1,5 +1,5 @@
-import Link from 'next/link';
-import { Crosshair, Flame, Newspaper, Radio, Shield } from 'lucide-react';
+﻿import Link from 'next/link';
+import { Crosshair, Flame, Gamepad2, Newspaper, Radio, Shield } from 'lucide-react';
 
 export function Header() {
   return (
@@ -17,7 +17,7 @@ export function Header() {
               HUD<span className="text-emerald-400">.UA</span>
             </span>
             <span className="text-[10px] uppercase tracking-widest text-zinc-400 mt-0.5">
-              Матч-центр CS2 & Dota 2
+              CS2 • Dota 2 • Fortnite
             </span>
           </div>
         </Link>
@@ -52,6 +52,13 @@ export function Header() {
           >
             <Shield className="w-4 h-4 text-red-400" />
             Dota 2
+          </Link>
+          <Link
+            href="/?game=fortnite"
+            className="hidden md:flex text-zinc-400 hover:text-purple-400 transition-colors items-center gap-1.5"
+          >
+            <Gamepad2 className="w-4 h-4 text-purple-400" />
+            Fortnite
           </Link>
         </nav>
 
