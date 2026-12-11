@@ -1,4 +1,4 @@
-export type VideogameType = 'cs2' | 'dota2';
+﻿export type VideogameType = 'cs2' | 'dota2' | 'fortnite';
 
 export type MatchStatus =
   | 'not_started'

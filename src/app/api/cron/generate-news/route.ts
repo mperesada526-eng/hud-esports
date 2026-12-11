@@ -1,5 +1,6 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
 import { generateArticlesForUpcomingMatches } from '@/lib/gemini/articles';
+import { generateFortniteNewsArticle } from '@/lib/fortnite/sync';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -10,38 +11,26 @@ export async function GET(request: NextRequest) {
     const querySecret = request.nextUrl.searchParams.get('secret');
     const cronSecret = process.env.CRON_SECRET;
 
-    const isAuthorized =
-      cronSecret &&
-      (authHeader === `Bearer ${cronSecret}` || querySecret === cronSecret);
-
-    if (!isAuthorized) {
-      return NextResponse.json(
-        { error: 'Unauthorized: неверный CRON_SECRET' },
-        { status: 401 }
-      );
-    }
+    const isAuthorized = cronSecret && (authHeader === `Bearer ${cronSecret}` || querySecret === cronSecret);
+    if (!isAuthorized) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const startTime = Date.now();
-    const result = await generateArticlesForUpcomingMatches(2);
-    const durationMs = Date.now() - startTime;
+    const [esportsResult, fortniteResult] = await Promise.all([
+      generateArticlesForUpcomingMatches(2),
+      generateFortniteNewsArticle(),
+    ]);
 
     return NextResponse.json({
       success: true,
-      duration_ms: durationMs,
+      duration_ms: Date.now() - startTime,
       timestamp_utc: new Date().toISOString(),
-      result,
+      result: {
+        generated: esportsResult.generated + fortniteResult.generated,
+        fortniteGenerated: fortniteResult.generated,
+        errors: [...esportsResult.errors, ...(fortniteResult.error ? [fortniteResult.error] : [])],
+      },
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : 'Ошибка при генерации новостей';
-    console.error('[CRON generate-news] Критическая ошибка:', message);
-
-    return NextResponse.json(
-      {
-        success: false,
-        error: message,
-      },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: error instanceof Error ? error.message : 'Error' }, { status: 500 });
   }
 }
