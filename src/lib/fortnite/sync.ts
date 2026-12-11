@@ -33,23 +33,24 @@ const UKRAINIAN_FORTNITE_KEYWORDS = [
 export async function syncFortniteTournaments(): Promise<{ synced: number; error?: string }> {
   try {
     const supabase = createSupabaseAdminClient();
-    const todayIso = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-    const url = `https://liquipedia.net/fortnite/api.php?action=cargoquery&format=json&tables=Tournaments&fields=name,pagename,startdate,enddate,prizepool,liquipediatier&where=startdate>="2026-01-01"&order_by=startdate DESC&limit=20`;
+    const url = `https://liquipedia.net/fortnite/api.php?action=cargoquery&format=json&tables=Tournaments&fields=name,pagename,startdate,enddate,prizepool&where=startdate>="2026-01-01"&order_by=startdate DESC&limit=20`;
 
     const response = await fetch(url, {
       headers: {
-        'User-Agent': 'HUD-Esports-Portal/1.0 (https://hud-esports.vercel.app; contact@hud.ua)',
+        'User-Agent': 'HUD-Esports-Portal/1.0 (https://hud.com.ua; contact@hud.com.ua)',
         Accept: 'application/json',
         'Accept-Encoding': 'gzip',
       },
       cache: 'no-store',
     });
 
-    if (!response.ok) return { synced: 0, error: `Liquipedia Fortnite HTTP ${response.status}` };
+    if (!response.ok) {
+      return { synced: 0, error: `Liquipedia Fortnite HTTP ${response.status}` };
+    }
 
     const json = (await response.json()) as { cargoquery?: Array<{ title: LiquipediaTournament }> };
     const items = (json.cargoquery || []).map((row) => row.title);
-    if (items.length === 0) return { synced: 0 };
+    if (items.length === 0) return { synced: 0, error: 'Liquipedia повернула 0 турнірів' };
 
     const nowMs = Date.now();
     const matchRows = items
@@ -94,7 +95,7 @@ export async function syncFortniteTournaments(): Promise<{ synced: number; error
           team2_score: 0,
           winner_id: null,
           has_ukrainian_team: isFncs,
-          stream_url: 'https://player.twitch.tv/?channel=fortnite&parent=hud-esports.vercel.app',
+          stream_url: 'https://player.twitch.tv/?channel=fortnite&parent=hud.com.ua',
           stream_language: 'en',
           rosters: { team1: [], team2: [] },
           streams_list: [],
@@ -204,4 +205,3 @@ export async function generateFortniteNewsArticle(): Promise<{ generated: number
     return { generated: 0, error: err instanceof Error ? err.message : 'Помилка новини Fortnite' };
   }
 }
-
