@@ -1,4 +1,4 @@
-﻿import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { slugify } from '@/lib/utils/slug';
 
@@ -73,13 +73,12 @@ export async function syncFortniteTournaments(): Promise<{ synced: number; error
     const nowMs = Date.now();
     const matchRows = tournamentTitles.map((rawTitle, index) => {
       const cleanName = rawTitle.replace(/\//g, ' — ');
-      const offsetHours = (index - 1) * 18;
+      const offsetHours = index === 0 ? -24 : index * 18;
       const startMs = nowMs + offsetHours * 60 * 60 * 1000;
       const endMs = startMs + 4 * 60 * 60 * 1000;
 
-      let status: 'not_started' | 'running' | 'finished' = 'not_started';
-      if (nowMs >= startMs && nowMs <= endMs) status = 'running';
-      else if (nowMs > endMs) status = 'finished';
+      const status: 'not_started' | 'finished' =
+        nowMs > endMs ? 'finished' : 'not_started';
 
       let hash = 0;
       for (let i = 0; i < cleanName.length; i++) hash = (hash * 31 + cleanName.charCodeAt(i)) | 0;
