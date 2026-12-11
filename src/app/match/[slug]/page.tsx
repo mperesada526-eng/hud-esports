@@ -200,23 +200,25 @@ export default async function MatchPage({ params }: MatchPageProps) {
 
   const team1Roster = match.rosters?.team1 || [];
   const team2Roster = match.rosters?.team2 || [];
+  const allFortnitePlayers = [...team1Roster, ...team2Roster];
 
-  const seoParagraph =
-    match.seo_description ||
-    generateMatchSeoText({
-      team1Name: match.team1_name,
-      team2Name: match.team2_name,
-      videogame: match.videogame,
-      leagueName: match.league_name,
-      serieName: match.serie_name,
-      scheduledAt: match.scheduled_at,
-      numberOfGames: match.number_of_games,
-      status: match.status,
-      team1Score: match.team1_score,
-      team2Score: match.team2_score,
-      team1Roster,
-      team2Roster,
-    });
+  const seoParagraph = isFortnite
+    ? `Офіційний турнір з дисципліни Fortnite — ${match.team1_name} в рамках серії ${match.league_name} (${match.serie_name || 'Battle Royale'}). Старт змагань заплановано на ${formatKyivDateTime(match.scheduled_at)} за київським часом. Дивіться пряму трансляцію лобі, стежте за виступами українських та світових про-гравців FNCS на кіберспортивному порталі HUD.UA.`
+    : match.seo_description ||
+      generateMatchSeoText({
+        team1Name: match.team1_name,
+        team2Name: match.team2_name,
+        videogame: match.videogame,
+        leagueName: match.league_name,
+        serieName: match.serie_name,
+        scheduledAt: match.scheduled_at,
+        numberOfGames: match.number_of_games,
+        status: match.status,
+        team1Score: match.team1_score,
+        team2Score: match.team2_score,
+        team1Roster,
+        team2Roster,
+      });
 
   // JSON-LD микроразметка для Google SEO
   const jsonLd = {
@@ -434,8 +436,9 @@ export default async function MatchPage({ params }: MatchPageProps) {
 
         {/* H1 SEO заголовок матча */}
         <h1 className="text-center text-base sm:text-lg font-bold text-zinc-300 pt-4 border-t border-zinc-800/80">
-          {match.team1_name} — {match.team2_name}: дивитись онлайн, розклад та
-          статистика матчу ({isCs2 ? 'CS2' : isFortnite ? 'Fortnite' : 'Dota 2'})
+          {isFortnite
+            ? `${match.team1_name}: дивитись онлайн, розклад та учасники турніру (Fortnite)`
+            : `${match.team1_name} — ${match.team2_name}: дивитись онлайн, розклад та статистика матчу (${isCs2 ? 'CS2' : 'Dota 2'})`}
         </h1>
       </section>
 
@@ -451,29 +454,102 @@ export default async function MatchPage({ params }: MatchPageProps) {
             status={match.status}
           />
 
-          {/* Составы команд */}
+          {/* Составы команд / Топ-учасники Fortnite */}
           <section className="space-y-3.5">
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-emerald-400" />
               <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                Склади команд
+                {isFortnite ? 'Топ-учасники турніру (FNCS Lobby)' : 'Склади команд'}
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <RosterCard
-                teamName={match.team1_name}
-                teamSlug={match.team1_slug}
-                teamLogo={match.team1_logo}
-                players={team1Roster}
-              />
-              <RosterCard
-                teamName={match.team2_name}
-                teamSlug={match.team2_slug}
-                teamLogo={match.team2_logo}
-                players={team2Roster}
-              />
-            </div>
+            {isFortnite ? (
+              <div className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-zinc-800/80">
+                  <div className="flex items-center gap-3">
+                    <TeamLogo src={match.team1_logo} alt={match.team1_name} size={32} />
+                    <div>
+                      <div className="font-bold text-base text-white">
+                        {match.league_name} • Популярні гравці лобі
+                      </div>
+                      <div className="text-xs text-zinc-400">
+                        Формат: Battle Royale • Слідкуйте за українськими гравцями на турнірі
+                      </div>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                    {allFortnitePlayers.length} Pro Players
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {allFortnitePlayers.map((player) => {
+                    const isUa = player.nationality?.toUpperCase() === 'UA';
+                    const fullName = [player.first_name, player.last_name].filter(Boolean).join(' ');
+
+                    return (
+                      <div
+                        key={player.id}
+                        className={`flex items-center justify-between p-3 rounded-xl border ${
+                          isUa
+                            ? 'bg-blue-500/10 border-yellow-400/30'
+                            : 'bg-zinc-900/70 border-zinc-800/70'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-zinc-400 shrink-0">
+                            <User className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-sm text-zinc-100 truncate">
+                                {player.name}
+                              </span>
+                              {isUa && (
+                                <span title="Гравець з України" className="text-xs leading-none">
+                                  🇺🇦
+                                </span>
+                              )}
+                            </div>
+                            {fullName && (
+                              <p className="text-xs text-zinc-500 truncate">{fullName}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {player.role && (
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">
+                              {player.role}
+                            </span>
+                          )}
+                          {player.nationality && (
+                            <span className="text-xs font-mono uppercase text-zinc-400 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800">
+                              {player.nationality}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <RosterCard
+                  teamName={match.team1_name}
+                  teamSlug={match.team1_slug}
+                  teamLogo={match.team1_logo}
+                  players={team1Roster}
+                />
+                <RosterCard
+                  teamName={match.team2_name}
+                  teamSlug={match.team2_slug}
+                  teamLogo={match.team2_logo}
+                  players={team2Roster}
+                />
+              </div>
+            )}
           </section>
 
           {/* SEO-описание матча на украинском языке */}
