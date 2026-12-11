@@ -12,14 +12,10 @@ interface StreamPlayerProps {
   status: string;
 }
 
-/**
- * Преобразует raw_url или embed_url в валидный iframe src с учетом текущего домена (для Twitch parent)
- */
 function buildSafeEmbedUrl(stream: StreamItem, hostname: string): string | null {
   try {
     const raw = stream.raw_url || '';
 
-    // 1. Обработка Twitch
     if (raw.includes('twitch.tv/')) {
       const urlObj = new URL(raw);
       const channel = urlObj.pathname.replace(/\//g, '').trim();
@@ -30,7 +26,6 @@ function buildSafeEmbedUrl(stream: StreamItem, hostname: string): string | null 
       }
     }
 
-    // 2. Обработка YouTube
     if (raw.includes('youtube.com/watch')) {
       const urlObj = new URL(raw);
       const videoId = urlObj.searchParams.get('v');
@@ -47,7 +42,6 @@ function buildSafeEmbedUrl(stream: StreamItem, hostname: string): string | null 
       }
     }
 
-    // 3. Если PandaScore уже вернул embed_url, заменяем parent на актуальный hostname
     if (stream.embed_url) {
       const embedObj = new URL(stream.embed_url);
       if (embedObj.hostname.includes('twitch.tv')) {
@@ -74,6 +68,9 @@ export function StreamPlayer({
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [hostname, setHostname] = useState<string>('localhost');
 
+  const isCs2 = videogame === 'cs2';
+  const isFortnite = videogame === 'fortnite';
+
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hostname) {
       setHostname(window.location.hostname);
@@ -85,16 +82,18 @@ export function StreamPlayer({
     ? buildSafeEmbedUrl(currentStream, hostname)
     : null;
 
-  // Ссылки на украинскую студию Maincast (основной транслятор CS2 и Dota 2 в Украине)
-  const maincastTwitchUrl =
-    videogame === 'cs2'
-      ? 'https://www.twitch.tv/cs2_maincast'
-      : 'https://www.twitch.tv/dota2_maincast';
+  const fallbackTwitchUrl = isCs2
+    ? 'https://www.twitch.tv/cs2_maincast'
+    : isFortnite
+    ? 'https://www.twitch.tv/fortnite'
+    : 'https://www.twitch.tv/dota2_maincast';
 
   const youtubeSearchQuery = encodeURIComponent(
-    `${team1Name} ${team2Name} ${videogame === 'cs2' ? 'CS2' : 'Dota 2'} трансляція українською Maincast`
+    isFortnite
+      ? `${team1Name} Fortnite FNCS трансляція`
+      : `${team1Name} ${team2Name} ${isCs2 ? 'CS2' : 'Dota 2'} трансляція українською Maincast`
   );
-  const maincastYoutubeSearchUrl = `https://www.youtube.com/results?search_query=${youtubeSearchQuery}`;
+  const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${youtubeSearchQuery}`;
 
   const getLanguageBadge = (lang: string) => {
     const code = lang.toLowerCase();
@@ -105,12 +104,11 @@ export function StreamPlayer({
 
   return (
     <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 overflow-hidden">
-      {/* Шапка блока трансляции */}
       <div className="p-4 border-b border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Tv className="w-5 h-5 text-emerald-400" />
           <h2 className="text-base sm:text-lg font-bold text-white">
-            Онлайн-трансляція матчу
+            {isFortnite ? 'Онлайн-трансляція турніру' : 'Онлайн-трансляція матчу'}
           </h2>
           {status === 'running' && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-xs font-bold">
@@ -120,7 +118,6 @@ export function StreamPlayer({
           )}
         </div>
 
-        {/* Переключатель доступных каналов */}
         {validStreams.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             {validStreams.map((stream, idx) => (
@@ -141,12 +138,15 @@ export function StreamPlayer({
         )}
       </div>
 
-      {/* Окно плеера или заглушка с кнопками Maincast */}
       {embedSrc ? (
         <div className="relative w-full aspect-video bg-black">
           <iframe
             src={embedSrc}
-            title={`Трансляція матчу ${team1Name} проти ${team2Name}`}
+            title={
+              isFortnite
+                ? `Трансляція турніру ${team1Name}`
+                : `Трансляція матчу ${team1Name} проти ${team2Name}`
+            }
             className="w-full h-full border-0"
             allowFullScreen
             allow="autoplay; encrypted-media; picture-in-picture"
@@ -160,27 +160,41 @@ export function StreamPlayer({
           <h3 className="text-base sm:text-lg font-bold text-zinc-100">
             {status === 'finished'
               ? 'Пряма трансляція завершена'
+              : isFortnite
+              ? 'Офіційний плеєр турніру з’явиться перед стартом лобі'
               : 'Офіційний плеєр з’явиться перед початком гри'}
           </h3>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 max-w-md">
-            Ви можете перейти на офіційний українськомовний канал студії{' '}
-            <strong className="text-zinc-200">Maincast</strong> або знайти запис
-            гри на YouTube.
+            {isFortnite ? (
+              <>
+                Ви можете перейти на офіційний канал{' '}
+                <strong className="text-zinc-200">Fortnite Competitive</strong>{' '}
+                на Twitch або знайти запис турніру на YouTube.
+              </>
+            ) : (
+              <>
+                Ви можете перейти на офіційний українськомовний канал студії{' '}
+                <strong className="text-zinc-200">Maincast</strong> або знайти
+                запис гри на YouTube.
+              </>
+            )}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
             <a
-              href={maincastTwitchUrl}
+              href={fallbackTwitchUrl}
               target="_blank"
               rel="noopener noreferrer nofollow"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9146FF] hover:bg-[#7c2cf5] text-white text-sm font-semibold transition-colors"
             >
-              <span>Twitch Maincast (UA)</span>
+              <span>
+                {isFortnite ? 'Twitch Fortnite Official' : 'Twitch Maincast (UA)'}
+              </span>
               <ExternalLink className="w-4 h-4" />
             </a>
 
             <a
-              href={maincastYoutubeSearchUrl}
+              href={youtubeSearchUrl}
               target="_blank"
               rel="noopener noreferrer nofollow"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 text-sm font-semibold transition-colors"
@@ -192,17 +206,20 @@ export function StreamPlayer({
         </div>
       )}
 
-      {/* Нижняя панель со ссылкой на источник и Maincast */}
       <div className="px-4 py-3 bg-zinc-900/60 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
         <span>
-          Українська студія трансляцій:{' '}
+          {isFortnite
+            ? 'Офіційна трансляція турніру:'
+            : 'Українська студія трансляцій:'}{' '}
           <a
-            href={maincastTwitchUrl}
+            href={fallbackTwitchUrl}
             target="_blank"
             rel="noopener noreferrer nofollow"
             className="text-emerald-400 hover:underline font-medium"
           >
-            Maincast ({videogame === 'cs2' ? 'CS2' : 'Dota 2'})
+            {isFortnite
+              ? 'Fortnite Competitive (Twitch)'
+              : `Maincast (${isCs2 ? 'CS2' : 'Dota 2'})`}
           </a>
         </span>
 
