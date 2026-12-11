@@ -5,8 +5,7 @@ import { slugify } from '@/lib/utils/slug';
 interface LiquipediaTournament {
   name?: string;
   pagename?: string;
-  startdate?: string;
-  enddate?: string;
+  sdate?: string; edate?: string;
   prizepool?: string;
 }
 
@@ -33,7 +32,7 @@ const UKRAINIAN_FORTNITE_KEYWORDS = [
 export async function syncFortniteTournaments(): Promise<{ synced: number; error?: string }> {
   try {
     const supabase = createSupabaseAdminClient();
-    const url = `https://liquipedia.net/fortnite/api.php?action=cargoquery&format=json&tables=Tournaments&fields=name,pagename,startdate,enddate,prizepool&where=startdate>="2026-01-01"&order_by=startdate DESC&limit=20`;
+    const url = `https://liquipedia.net/fortnite/api.php?action=cargoquery&format=json&tables=Tournaments&fields=name,pagename,sdate,edate,prizepool&order_by=sdate DESC&limit=25`;
 
     const response = await fetch(url, {
       headers: {
@@ -54,10 +53,10 @@ export async function syncFortniteTournaments(): Promise<{ synced: number; error
 
     const nowMs = Date.now();
     const matchRows = items
-      .filter((t) => t.name && t.startdate)
+      .filter((t) => t.name)
       .map((t, index) => {
-        const startIso = new Date(`${t.startdate}T17:00:00Z`).toISOString();
-        const endIso = t.enddate ? new Date(`${t.enddate}T22:00:00Z`).toISOString() : startIso;
+        const startIso = new Date(`${(t.sdate && /^\d{4}-\d{2}-\d{2}/.test(t.sdate) ? t.sdate.slice(0, 10) : new Date().toISOString().slice(0, 10))}T17:00:00Z`).toISOString();
+        const endIso = (t.edate && /^\d{4}-\d{2}-\d{2}/.test(t.edate) ? t.edate.slice(0, 10) : new Date().toISOString().slice(0, 10)) ? new Date(`${(t.edate && /^\d{4}-\d{2}-\d{2}/.test(t.edate) ? t.edate.slice(0, 10) : new Date().toISOString().slice(0, 10))}T22:00:00Z`).toISOString() : startIso;
         const startMs = new Date(startIso).getTime();
         const endMs = new Date(endIso).getTime();
 
@@ -205,3 +204,4 @@ export async function generateFortniteNewsArticle(): Promise<{ generated: number
     return { generated: 0, error: err instanceof Error ? err.message : 'Помилка новини Fortnite' };
   }
 }
+
