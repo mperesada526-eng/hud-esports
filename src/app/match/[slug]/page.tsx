@@ -275,7 +275,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
               className={`px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider ${
                 isCs2
                   ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
-                  : 'isFortnite ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                  : isFortnite ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : 'bg-red-500/15 text-red-400 border border-red-500/30'
               }`}
             >
               {isCs2 ? 'Counter-Strike 2' : isFortnite ? 'Fortnite' : 'Dota 2'}
@@ -480,3 +480,4 @@ export default async function MatchPage({ params }: MatchPageProps) {
     </div>
   );
 }
+
