@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -54,16 +54,16 @@ export async function generateMetadata({
 
   if (!match) {
     return {
-      title: 'Матч не знайдено',
+      title: 'РњР°С‚С‡ РЅРµ Р·РЅР°Р№РґРµРЅРѕ',
     };
   }
 
   const gameLabel = match.videogame === 'cs2' ? 'CS2' : 'Dota 2';
   const shortDate = formatKyivShortDate(match.scheduled_at);
-  const title = `${match.team1_name} — ${match.team2_name} дивитись онлайн, розклад та статистика матчу (${gameLabel}, ${shortDate})`;
+  const title = `${match.team1_name} вЂ” ${match.team2_name} РґРёРІРёС‚РёСЃСЊ РѕРЅР»Р°Р№РЅ, СЂРѕР·РєР»Р°Рґ С‚Р° СЃС‚Р°С‚РёСЃС‚РёРєР° РјР°С‚С‡Сѓ (${gameLabel}, ${shortDate})`;
   const description =
     match.seo_description ||
-    `Дивитись онлайн матч ${match.team1_name} проти ${match.team2_name} з ${gameLabel} на турнірі ${match.league_name}. Склади команд, рахунок та час початку за Києвом.`;
+    `Р”РёРІРёС‚РёСЃСЊ РѕРЅР»Р°Р№РЅ РјР°С‚С‡ ${match.team1_name} РїСЂРѕС‚Рё ${match.team2_name} Р· ${gameLabel} РЅР° С‚СѓСЂРЅС–СЂС– ${match.league_name}. РЎРєР»Р°РґРё РєРѕРјР°РЅРґ, СЂР°С…СѓРЅРѕРє С‚Р° С‡Р°СЃ РїРѕС‡Р°С‚РєСѓ Р·Р° РљРёС”РІРѕРј.`;
 
   return {
     title,
@@ -89,7 +89,7 @@ function RosterCard({
 }) {
   return (
     <div className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-4 sm:p-5 flex flex-col">
-      {/* Заголовок команды */}
+      {/* Р—Р°РіРѕР»РѕРІРѕРє РєРѕРјР°РЅРґС‹ */}
       <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-zinc-800/80">
         <div className="flex items-center gap-3 min-w-0">
           <TeamLogo src={teamLogo} alt={teamName} size={32} />
@@ -111,12 +111,12 @@ function RosterCard({
             href={`/team/${teamSlug}`}
             className="text-xs text-zinc-400 hover:text-emerald-400 transition-colors shrink-0"
           >
-            Профіль →
+            РџСЂРѕС„С–Р»СЊ в†’
           </Link>
         )}
       </div>
 
-      {/* Список игроков */}
+      {/* РЎРїРёСЃРѕРє РёРіСЂРѕРєРѕРІ */}
       {players && players.length > 0 ? (
         <ul className="space-y-2.5">
           {players.map((player) => {
@@ -145,10 +145,10 @@ function RosterCard({
                       </span>
                       {isUa && (
                         <span
-                          title="Гравець з України"
+                          title="Р“СЂР°РІРµС†СЊ Р· РЈРєСЂР°С—РЅРё"
                           className="text-xs leading-none"
                         >
-                          🇺🇦
+                          рџ‡єрџ‡¦
                         </span>
                       )}
                     </div>
@@ -178,7 +178,7 @@ function RosterCard({
         </ul>
       ) : (
         <div className="py-8 text-center text-sm text-zinc-500">
-          Склад команди уточнюється перед початком матчу
+          РЎРєР»Р°Рґ РєРѕРјР°РЅРґРё СѓС‚РѕС‡РЅСЋС”С‚СЊСЃСЏ РїРµСЂРµРґ РїРѕС‡Р°С‚РєРѕРј РјР°С‚С‡Сѓ
         </div>
       )}
     </div>
@@ -196,6 +196,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
   const isLive = match.status === 'running';
   const isFinished = match.status === 'finished';
   const isCs2 = match.videogame === 'cs2';
+  const isFortnite = match.videogame === 'fortnite';
 
   const team1Roster = match.rosters?.team1 || [];
   const team2Roster = match.rosters?.team2 || [];
@@ -217,13 +218,13 @@ export default async function MatchPage({ params }: MatchPageProps) {
       team2Roster,
     });
 
-  // JSON-LD микроразметка для Google SEO
+  // JSON-LD РјРёРєСЂРѕСЂР°Р·РјРµС‚РєР° РґР»СЏ Google SEO
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
     name: `${match.team1_name} vs ${match.team2_name}`,
     startDate: match.scheduled_at,
-    sport: isCs2 ? 'Counter-Strike 2' : 'Dota 2',
+    sport: isCs2 ? 'Counter-Strike 2' : isFortnite ? 'Fortnite' : 'Dota 2',
     competitor: [
       { '@type': 'SportsTeam', name: match.team1_name },
       { '@type': 'SportsTeam', name: match.team2_name },
@@ -241,49 +242,49 @@ export default async function MatchPage({ params }: MatchPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Верхний горизонтальный баннер */}
+      {/* Р’РµСЂС…РЅРёР№ РіРѕСЂРёР·РѕРЅС‚Р°Р»СЊРЅС‹Р№ Р±Р°РЅРЅРµСЂ */}
       <AdBanner slot="top-leaderboard" />
 
-      {/* Хлебные крошки */}
+      {/* РҐР»РµР±РЅС‹Рµ РєСЂРѕС€РєРё */}
       <nav
-        aria-label="Навігація"
+        aria-label="РќР°РІС–РіР°С†С–СЏ"
         className="flex items-center flex-wrap gap-1.5 text-xs text-zinc-400"
       >
         <Link href="/" className="hover:text-emerald-400 transition-colors">
-          Головна
+          Р“РѕР»РѕРІРЅР°
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
         <Link
           href={`/?game=${match.videogame}`}
           className="hover:text-emerald-400 transition-colors"
         >
-          {isCs2 ? 'CS2' : 'Dota 2'}
+          {isCs2 ? 'CS2' : isFortnite ? 'Fortnite' : 'Dota 2'}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
         <span className="text-zinc-300 truncate max-w-[240px] sm:max-w-md">
-          {match.team1_name} — {match.team2_name}
+          {match.team1_name} вЂ” {match.team2_name}
         </span>
       </nav>
 
-      {/* Главная карточка табло матча */}
+      {/* Р“Р»Р°РІРЅР°СЏ РєР°СЂС‚РѕС‡РєР° С‚Р°Р±Р»Рѕ РјР°С‚С‡Р° */}
       <section className="rounded-2xl bg-gradient-to-b from-zinc-900 to-[#18181b] border border-zinc-800 p-5 sm:p-8 shadow-xl">
-        {/* Турнир и дисциплина */}
+        {/* РўСѓСЂРЅРёСЂ Рё РґРёСЃС†РёРїР»РёРЅР° */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pb-6 border-b border-zinc-800/80">
           <div className="flex items-center gap-2.5 text-center sm:text-left">
             <span
               className={`px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider ${
                 isCs2
                   ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
-                  : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                  : 'isFortnite ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30' : 'bg-red-500/15 text-red-400 border border-red-500/30'
               }`}
             >
-              {isCs2 ? 'Counter-Strike 2' : 'Dota 2'}
+              {isCs2 ? 'Counter-Strike 2' : isFortnite ? 'Fortnite' : 'Dota 2'}
             </span>
             <div className="flex items-center gap-1.5 text-sm font-semibold text-zinc-200">
               <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
               <span>
                 {match.league_name}
-                {match.serie_name ? ` • ${match.serie_name}` : ''}
+                {match.serie_name ? ` вЂў ${match.serie_name}` : ''}
               </span>
             </div>
           </div>
@@ -291,17 +292,17 @@ export default async function MatchPage({ params }: MatchPageProps) {
           <div className="flex items-center gap-3 text-xs text-zinc-400">
             <span className="inline-flex items-center gap-1.5 bg-zinc-950 px-3 py-1.5 rounded-lg border border-zinc-800">
               <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-              {formatKyivDateTime(match.scheduled_at)} (Київ)
+              {formatKyivDateTime(match.scheduled_at)} (РљРёС—РІ)
             </span>
             <span className="font-bold text-zinc-300 bg-zinc-800 px-2.5 py-1.5 rounded-lg">
-              BO{match.number_of_games}
+              {isFortnite ? 'BATTLE ROYALE' : `BO${match.number_of_games}`}
             </span>
           </div>
         </div>
 
-        {/* Противостояние команд и счет */}
-        <div className="py-8 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-6 sm:gap-8">
-          {/* Команда 1 */}
+        {/* РџСЂРѕС‚РёРІРѕСЃС‚РѕСЏРЅРёРµ РєРѕРјР°РЅРґ Рё СЃС‡РµС‚ */}
+        {isFortnite ? (<div className="py-8 flex flex-col items-center text-center gap-4"><div className="p-4 rounded-2xl bg-zinc-950/90 border border-purple-500/30"><TeamLogo src={match.team1_logo} alt={match.team1_name} size={72} /></div><span className="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold uppercase tracking-wider">{isLive ? "LIVE турнір триває" : isFinished ? "Турнір завершено" : `Старт о ${formatKyivTime(match.scheduled_at)}`}</span><h1 className="text-2xl sm:text-3xl font-black text-white">{match.team1_name}</h1><p className="text-sm text-zinc-400">Офіційний турнір Fortnite Competitive • Battle Royale Lobby</p></div>) : (<div className="py-8 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-6 sm:gap-8">
+          {/* РљРѕРјР°РЅРґР° 1 */}
           <div className="flex flex-col items-center text-center gap-3">
             {match.team1_slug ? (
               <Link
@@ -335,23 +336,23 @@ export default async function MatchPage({ params }: MatchPageProps) {
             )}
           </div>
 
-          {/* Центральный блок счета */}
+          {/* Р¦РµРЅС‚СЂР°Р»СЊРЅС‹Р№ Р±Р»РѕРє СЃС‡РµС‚Р° */}
           <div className="flex flex-col items-center justify-center">
             {isLive && (
               <span className="mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-extrabold uppercase tracking-wider">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                LIVE зараз
+                LIVE Р·Р°СЂР°Р·
               </span>
             )}
             {isFinished && (
               <span className="mb-2 px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 text-xs font-bold uppercase tracking-wider">
-                Матч завершено
+                РњР°С‚С‡ Р·Р°РІРµСЂС€РµРЅРѕ
               </span>
             )}
             {!isLive && !isFinished && (
               <span className="mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-400 text-xs font-bold">
                 <Clock className="w-3.5 h-3.5" />
-                Початок о {formatKyivTime(match.scheduled_at)}
+                РџРѕС‡Р°С‚РѕРє Рѕ {formatKyivTime(match.scheduled_at)}
               </span>
             )}
 
@@ -378,7 +379,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
             </div>
           </div>
 
-          {/* Команда 2 */}
+          {/* РљРѕРјР°РЅРґР° 2 */}
           <div className="flex flex-col items-center text-center gap-3">
             {match.team2_slug ? (
               <Link
@@ -413,17 +414,17 @@ export default async function MatchPage({ params }: MatchPageProps) {
           </div>
         </div>
 
-        {/* H1 SEO заголовок матча */}
+        {/* H1 SEO Р·Р°РіРѕР»РѕРІРѕРє РјР°С‚С‡Р° */}
         <h1 className="text-center text-base sm:text-lg font-bold text-zinc-300 pt-4 border-t border-zinc-800/80">
-          {match.team1_name} — {match.team2_name}: дивитись онлайн, розклад та
-          статистика матчу ({isCs2 ? 'CS2' : 'Dota 2'})
+          {match.team1_name} вЂ” {match.team2_name}: РґРёРІРёС‚РёСЃСЊ РѕРЅР»Р°Р№РЅ, СЂРѕР·РєР»Р°Рґ С‚Р°
+          СЃС‚Р°С‚РёСЃС‚РёРєР° РјР°С‚С‡Сѓ ({isCs2 ? 'CS2' : isFortnite ? 'Fortnite' : 'Dota 2'})
         </h1>
       </section>
 
-      {/* Основная сетка: Левая колонка (Плеер + Составы + SEO) и Правая колонка (Реклама) */}
+      {/* РћСЃРЅРѕРІРЅР°СЏ СЃРµС‚РєР°: Р›РµРІР°СЏ РєРѕР»РѕРЅРєР° (РџР»РµРµСЂ + РЎРѕСЃС‚Р°РІС‹ + SEO) Рё РџСЂР°РІР°СЏ РєРѕР»РѕРЅРєР° (Р РµРєР»Р°РјР°) */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
         <div className="space-y-6 min-w-0">
-          {/* Встроенный плеер трансляций */}
+          {/* Р’СЃС‚СЂРѕРµРЅРЅС‹Р№ РїР»РµРµСЂ С‚СЂР°РЅСЃР»СЏС†РёР№ */}
           <StreamPlayer
             streams={match.streams}
             team1Name={match.team1_name}
@@ -432,12 +433,12 @@ export default async function MatchPage({ params }: MatchPageProps) {
             status={match.status}
           />
 
-          {/* Составы команд */}
+          {/* РЎРѕСЃС‚Р°РІС‹ РєРѕРјР°РЅРґ */}
           <section className="space-y-3.5">
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-emerald-400" />
               <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                Склади команд
+                РЎРєР»Р°РґРё РєРѕРјР°РЅРґ
               </h2>
             </div>
 
@@ -457,12 +458,12 @@ export default async function MatchPage({ params }: MatchPageProps) {
             </div>
           </section>
 
-          {/* SEO-описание матча на украинском языке */}
+          {/* SEO-РѕРїРёСЃР°РЅРёРµ РјР°С‚С‡Р° РЅР° СѓРєСЂР°РёРЅСЃРєРѕРј СЏР·С‹РєРµ */}
           <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-3">
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-orange-400" />
               <h2 className="text-base sm:text-lg font-bold text-white">
-                Анонс та огляд матчу {match.team1_name} — {match.team2_name}
+                РђРЅРѕРЅСЃ С‚Р° РѕРіР»СЏРґ РјР°С‚С‡Сѓ {match.team1_name} вЂ” {match.team2_name}
               </h2>
             </div>
             <p className="text-sm text-zinc-300 leading-relaxed">
@@ -471,7 +472,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
           </section>
         </div>
 
-        {/* Боковая колонка с рекламным плейсхолдером */}
+        {/* Р‘РѕРєРѕРІР°СЏ РєРѕР»РѕРЅРєР° СЃ СЂРµРєР»Р°РјРЅС‹Рј РїР»РµР№СЃС…РѕР»РґРµСЂРѕРј */}
         <aside className="space-y-6 lg:sticky lg:top-20">
           <AdBanner slot="match-sidebar" />
         </aside>
