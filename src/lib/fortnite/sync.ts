@@ -112,7 +112,7 @@ export async function syncFortniteTournaments(): Promise<{ synced: number; error
         has_ukrainian_team: isFncs,
         stream_url: 'https://player.twitch.tv/?channel=fortnite&parent=hud.com.ua',
         stream_language: 'en',
-        rosters: { team1: [], team2: [] },
+        rosters: { team1: [{ id: 901, name: 'Vanyak3kk', first_name: 'Іван', last_name: 'Ткаченко', nationality: 'UA', role: 'IGL / Fragger', image_url: null }, { id: 902, name: 'Malibuca', first_name: 'Данило', last_name: 'Яковенко', nationality: 'UA', role: 'Fragger', image_url: null }, { id: 903, name: 'Merstach', first_name: 'Андрій', last_name: 'Пирогов', nationality: 'LV', role: 'Support', image_url: null }], team2: [{ id: 904, name: 'Queasy', first_name: 'Алекса', last_name: 'Цветкович', nationality: 'RS', role: 'IGL', image_url: null }, { id: 905, name: 'Th0masHD', first_name: 'Томас', last_name: 'Хоксдал', nationality: 'DK', role: 'Fragger', image_url: null }, { id: 906, name: 'Setty', first_name: 'Іво', last_name: 'Заяц', nationality: 'PL', role: 'IGL', image_url: null }] },
         streams_list: [],
         updated_at: new Date().toISOString(),
       };
@@ -220,3 +220,4 @@ export async function generateFortniteNewsArticle(): Promise<{ generated: number
     return { generated: 0, error: err instanceof Error ? err.message : 'Помилка новини Fortnite' };
   }
 }
+
