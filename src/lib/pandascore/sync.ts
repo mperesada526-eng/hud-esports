@@ -6,7 +6,6 @@ import { syncFortniteTournaments } from '@/lib/fortnite/sync';
 
 const PANDASCORE_BASE_URL = 'https://api.pandascore.co';
 
-// РР·РІРµСЃС‚РЅС‹Рµ СѓРєСЂР°РёРЅСЃРєРёРµ РєРёР±РµСЂСЃРїРѕСЂС‚РёРІРЅС‹Рµ РѕСЂРіР°РЅРёР·Р°С†РёРё (РІ РЅРёР¶РЅРµРј СЂРµРіРёСЃС‚СЂРµ РґР»СЏ РїРѕРёСЃРєР°)
 const UKRAINIAN_ORG_KEYWORDS = [
   'natus vincere',
   'navi',
@@ -25,13 +24,10 @@ const UKRAINIAN_ORG_KEYWORDS = [
 type GameSlug = 'csgo' | 'dota2';
 type DbVideogame = 'cs2' | 'dota2';
 
-/**
- * Р’С‹РїРѕР»РЅСЏРµС‚ Р°РІС‚РѕСЂРёР·РѕРІР°РЅРЅС‹Р№ GET-Р·Р°РїСЂРѕСЃ Рє PandaScore API
- */
 async function fetchPandaScore<T>(endpoint: string): Promise<T> {
   const apiKey = process.env.PANDASCORE_API_KEY;
   if (!apiKey) {
-    throw new Error('PANDASCORE_API_KEY РЅРµ Р·Р°РґР°РЅ РІ РїРµСЂРµРјРµРЅРЅС‹С… РѕРєСЂСѓР¶РµРЅРёСЏ');
+    throw new Error('PANDASCORE_API_KEY не задан в переменных окружения');
   }
 
   const response = await fetch(`${PANDASCORE_BASE_URL}${endpoint}`, {
@@ -45,16 +41,13 @@ async function fetchPandaScore<T>(endpoint: string): Promise<T> {
   if (!response.ok) {
     const errorText = await response.text();
     throw new Error(
-      `PandaScore API РѕС€РёР±РєР° (${response.status}) РґР»СЏ ${endpoint}: ${errorText}`
+      `PandaScore API ошибка (${response.status}) для ${endpoint}: ${errorText}`
     );
   }
 
   return response.json() as Promise<T>;
 }
 
-/**
- * РџСЂРѕРІРµСЂСЏРµС‚, СЏРІР»СЏРµС‚СЃСЏ Р»Рё РєРѕРјР°РЅРґР° СѓРєСЂР°РёРЅСЃРєРѕР№ РїРѕ РЅР°Р·РІР°РЅРёСЋ, С‚РµРіСѓ, Р»РѕРєР°С†РёРё РёР»Рё РёРіСЂРѕРєР°Рј
- */
 function checkIsUkrainianTeam(
   team?: PandaScoreTeam | null,
   roster?: PlayerRosterItem[]
@@ -65,16 +58,13 @@ function checkIsUkrainianTeam(
   const acronymLower = (team.acronym || '').toLowerCase();
   const locationUpper = (team.location || '').toUpperCase();
 
-  // 1. РџСЂРѕРІРµСЂРєР° РїРѕ СЃС‚СЂР°РЅРµ РѕСЂРіР°РЅРёР·Р°С†РёРё
   if (locationUpper === 'UA') return true;
 
-  // 2. РџСЂРѕРІРµСЂРєР° РїРѕ РЅР°Р·РІР°РЅРёСЋ РёР»Рё С‚РµРіСѓ РёР·РІРµСЃС‚РЅС‹С… СѓРєСЂР°РёРЅСЃРєРёС… РєР»СѓР±РѕРІ
   const isKnownOrg = UKRAINIAN_ORG_KEYWORDS.some(
     (kw) => nameLower.includes(kw) || acronymLower === kw
   );
   if (isKnownOrg) return true;
 
-  // 3. РџСЂРѕРІРµСЂРєР° РїРѕ РЅР°Р»РёС‡РёСЋ СѓРєСЂР°РёРЅСЃРєРёС… РёРіСЂРѕРєРѕРІ РІ СЃРѕСЃС‚Р°РІРµ (С…РѕС‚СЏ Р±С‹ 2 РёРіСЂРѕРєР° СЃ С„Р»Р°РіРѕРј UA)
   if (roster && roster.length > 0) {
     const uaPlayersCount = roster.filter(
       (p) => (p.nationality || '').toUpperCase() === 'UA'
@@ -85,9 +75,6 @@ function checkIsUkrainianTeam(
   return false;
 }
 
-/**
- * РџСЂРµРѕР±СЂР°Р·СѓРµС‚ РјР°СЃСЃРёРІ РёРіСЂРѕРєРѕРІ PandaScore РІ РєРѕРјРїР°РєС‚РЅС‹Р№ С„РѕСЂРјР°С‚ РґР»СЏ JSONB
- */
 function mapPlayersToRoster(team?: PandaScoreTeam | null): PlayerRosterItem[] {
   if (!team?.players || !Array.isArray(team.players)) return [];
 
@@ -102,9 +89,6 @@ function mapPlayersToRoster(team?: PandaScoreTeam | null): PlayerRosterItem[] {
   }));
 }
 
-/**
- * Р’С‹Р±РёСЂР°РµС‚ Р»СѓС‡С€СѓСЋ РґРѕСЃС‚СѓРїРЅСѓСЋ РѕС„РёС†РёР°Р»СЊРЅСѓСЋ С‚СЂР°РЅСЃР»СЏС†РёСЋ (РїСЂРёРѕСЂРёС‚РµС‚: UK/UA -> EN -> Р»СЋР±Р°СЏ РѕС„РёС†РёР°Р»СЊРЅР°СЏ)
- */
 function extractBestStream(
   streamsList: PandaScoreMatch['streams_list']
 ): { url: string | null; language: string | null } {
@@ -149,9 +133,6 @@ function extractBestStream(
   };
 }
 
-/**
- * Р“РµРЅРµСЂРёСЂСѓРµС‚ SEO-РґСЂСѓР¶РµСЃС‚РІРµРЅРЅС‹Р№ Рё СѓРЅРёРєР°Р»СЊРЅС‹Р№ slug РґР»СЏ РјР°С‚С‡Р°
- */
 function buildMatchSlug(
   team1Name: string,
   team2Name: string,
@@ -162,9 +143,6 @@ function buildMatchSlug(
   return `${t1}-vs-${t2}-${matchId}`;
 }
 
-/**
- * РЎРѕС…СЂР°РЅСЏРµС‚ РёР»Рё РѕР±РЅРѕРІР»СЏРµС‚ РєРѕРјР°РЅРґС‹ Рё РёС… Р°РєС‚СѓР°Р»СЊРЅС‹Рµ СЃРѕСЃС‚Р°РІС‹ РІ С‚Р°Р±Р»РёС†Рµ `teams`
- */
 async function upsertTeamsFromMatches(
   supabase: ReturnType<typeof createSupabaseAdminClient>,
   matches: PandaScoreMatch[],
@@ -208,23 +186,22 @@ async function upsertTeamsFromMatches(
       .upsert(teamRows, { onConflict: 'pandascore_id' });
 
     if (error) {
-      console.error(`РћС€РёР±РєР° РїСЂРё upsert РєРѕРјР°РЅРґ (${videogame}):`, error.message);
+      console.error(`Ошибка при upsert команд (${videogame}):`, error.message);
     }
   }
 }
 
-/**
- * Р“Р»Р°РІРЅР°СЏ С„СѓРЅРєС†РёСЏ СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёРё РјР°С‚С‡РµР№ CS2 Рё Dota 2 СЃ PandaScore РІ Supabase
- */
 export async function syncAllMatchesWithPandaScore(): Promise<{
   cs2Synced: number;
   dota2Synced: number;
+  fortniteSynced: number;
   errors: string[];
 }> {
   const supabase = createSupabaseAdminClient();
   const stats = {
     cs2Synced: 0,
     dota2Synced: 0,
+    fortniteSynced: 0,
     errors: [] as string[],
   };
 
@@ -233,15 +210,8 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
     { apiSlug: 'dota2', dbSlug: 'dota2' },
   ];
 
-  // Р’СЂРµРјРµРЅРЅРѕРµ РѕРєРЅРѕ РґР»СЏ upcoming: РѕС‚ -1 С‡Р°СЃР° РґРѕ +14 РґРЅРµР№
-  const upcomingFromIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const upcomingToIso = new Date(
-    Date.now() + 14 * 24 * 60 * 60 * 1000
-  ).toISOString();
-
   for (const { apiSlug, dbSlug } of games) {
     try {
-      // 0. Р”РѕСЃС‚Р°РµРј РёР· РЅР°С€РµР№ Р‘Р” РІСЃРµ РјР°С‚С‡Рё, РєРѕС‚РѕСЂС‹Рµ СЃРµР№С‡Р°СЃ РІРёСЃСЏС‚ РІ СЃС‚Р°С‚СѓСЃРµ running
       const { data: dbRunningRows } = await supabase
         .from('matches')
         .select('pandascore_id')
@@ -252,13 +222,12 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
         .map((r) => r.pandascore_id)
         .filter(Boolean);
 
-      // РџР°СЂР°Р»Р»РµР»СЊРЅРѕ Р·Р°РїСЂР°С€РёРІР°РµРј running, Р°РєС‚СѓР°Р»СЊРЅС‹Р№ upcoming (СЃ С„РёР»СЊС‚СЂРѕРј РґР°С‚), past Рё trackedRunningIds
       const [running, upcoming, past, trackedFresh] = await Promise.all([
         fetchPandaScore<PandaScoreMatch[]>(
           `/${apiSlug}/matches/running?page[size]=50`
         ),
         fetchPandaScore<PandaScoreMatch[]>(
-          `/${apiSlug}/matches/upcoming?range[scheduled_at]=${upcomingFromIso},${upcomingToIso}&sort=scheduled_at&page[size]=50`
+          `/${apiSlug}/matches/upcoming?sort=scheduled_at&page[size]=50`
         ),
         fetchPandaScore<PandaScoreMatch[]>(
           `/${apiSlug}/matches/past?sort=-end_at&page[size]=100`
@@ -276,13 +245,9 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
       }
 
       const allMatches = Array.from(uniqueMatchesMap.values());
-
-      // 1. РћР±РЅРѕРІР»СЏРµРј СЃРїСЂР°РІРѕС‡РЅРёРє РєРѕРјР°РЅРґ Рё СЃРѕСЃС‚Р°РІРѕРІ
       await upsertTeamsFromMatches(supabase, allMatches, dbSlug);
 
-      // 2. Р¤РѕСЂРјРёСЂСѓРµРј СЃС‚СЂРѕРєРё РґР»СЏ С‚Р°Р±Р»РёС†С‹ `matches`
       const sevenHoursAgoMs = Date.now() - 7 * 60 * 60 * 1000;
-      const fourHoursAgoMs = Date.now() - 4 * 60 * 60 * 1000;
 
       const matchRows = allMatches.map((match) => {
         const opp1 = match.opponents?.[0]?.opponent || null;
@@ -311,21 +276,12 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
         const actualStartIso = match.begin_at || scheduledIso;
         const actualStartMs = new Date(actualStartIso).getTime();
 
-        // РќРѕСЂРјР°Р»РёР·Р°С†РёСЏ СЃС‚Р°С‚СѓСЃРѕРІ РґРѕ Р·Р°РїРёСЃРё РІ Р‘Р”:
-        let normalizedStatus = match.status;
-        if (
+        const normalizedStatus =
           match.status === 'running' &&
           !Number.isNaN(actualStartMs) &&
           actualStartMs < sevenHoursAgoMs
-        ) {
-          normalizedStatus = 'finished';
-        } else if (
-          match.status === 'not_started' &&
-          !Number.isNaN(actualStartMs) &&
-          actualStartMs < fourHoursAgoMs
-        ) {
-          normalizedStatus = 'canceled';
-        }
+            ? 'finished'
+            : match.status;
 
         return {
           pandascore_id: match.id,
@@ -336,7 +292,7 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
           begin_at: match.begin_at || null,
           end_at: match.end_at || null,
           number_of_games: match.number_of_games || 1,
-          league_name: match.league?.name || 'РўСѓСЂРЅС–СЂ',
+          league_name: match.league?.name || 'Турнір',
           serie_name: match.serie?.full_name || match.serie?.name || null,
           tournament_name: match.tournament?.name || null,
           team1_id: opp1?.id || null,
@@ -369,12 +325,11 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
 
         if (upsertError) {
           throw new Error(
-            `Supabase upsert РѕС€РёР±РєР° (${dbSlug}): ${upsertError.message}`
+            `Supabase upsert ошибка (${dbSlug}): ${upsertError.message}`
           );
         }
       }
 
-      // 3. РђРІС‚РѕРѕС‡РёСЃС‚РєР° "Р·Р°РІРёСЃС€РёС…" LIVE-РјР°С‚С‡РµР№ (РЅРµ РІ С‚РµРєСѓС‰РµРј running Рё СЃС‚Р°СЂС€Рµ 30 РјРёРЅ)
       const activeRunningIds = running.map((m) => m.id);
       const thirtyMinutesAgo = new Date(
         Date.now() - 30 * 60 * 1000
@@ -397,7 +352,6 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
 
       await cleanupQuery;
 
-      // 4. РЎС‚СЂР°С…РѕРІРѕС‡РЅР°СЏ РѕС‡РёСЃС‚РєР° "Р·РѕРјР±Рё"-РјР°С‚С‡РµР№ СЃС‚Р°СЂС€Рµ 7 С‡Р°СЃРѕРІ
       const sevenHoursAgoIso = new Date(
         Date.now() - 7 * 60 * 60 * 1000
       ).toISOString();
@@ -409,18 +363,6 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
         .eq('status', 'running')
         .lt('scheduled_at', sevenHoursAgoIso);
 
-      // 5. РћС‡РёСЃС‚РєР° Р·Р°РІРёСЃС€РёС… "Р±Р»РёР¶Р°Р№С€РёС…" РјР°С‚С‡РµР№ (РєРѕС‚РѕСЂС‹Рµ С‚Р°Рє Рё РЅРµ СЃС‚Р°СЂС‚РѕРІР°Р»Рё Р·Р° 4 С‡Р°СЃР°)
-      const fourHoursAgoIso = new Date(
-        Date.now() - 4 * 60 * 60 * 1000
-      ).toISOString();
-
-      await supabase
-        .from('matches')
-        .update({ status: 'canceled', updated_at: new Date().toISOString() })
-        .eq('videogame', dbSlug)
-        .eq('status', 'not_started')
-        .lt('scheduled_at', fourHoursAgoIso);
-
       if (dbSlug === 'cs2') {
         stats.cs2Synced = matchRows.length;
       } else {
@@ -428,16 +370,18 @@ export async function syncAllMatchesWithPandaScore(): Promise<{
       }
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : `РќРµРёР·РІРµСЃС‚РЅР°СЏ РѕС€РёР±РєР° (${dbSlug})`;
+        err instanceof Error ? err.message : `Неизвестная ошибка (${dbSlug})`;
       console.error(message);
       stats.errors.push(message);
     }
   }
 
+  const fnResult = await syncFortniteTournaments();
+  stats.fortniteSynced = fnResult.synced;
+  if (fnResult.error) {
+    stats.errors.push(fnResult.error);
+  }
 
-  const fnRes = await syncFortniteTournaments();
-  if (fnRes.error) { stats.errors.push(fnRes.error); }
   return stats;
 }
-
 
