@@ -38,7 +38,7 @@ async function fetchRealLiquipediaTournaments(): Promise<
     status: 'not_started' | 'running' | 'finished';
   }>
 > {
-  const pages = ['Portal:Tournaments', 'Main_Page'];
+  const pages = ['Portal:Tournaments', 'S-Tier_Tournaments', 'A-Tier_Tournaments'];
   const results: Array<{
     title: string;
     startDateIso: string;
@@ -48,9 +48,10 @@ async function fetchRealLiquipediaTournaments(): Promise<
   const seenTitles = new Set<string>();
   const now = new Date();
   const currentYear = now.getUTCFullYear();
+  let debugSample = '';
 
   for (const page of pages) {
-    if (results.length >= 12) break;
+    if (results.length >= 15) break;
 
     const parseUrl = `https://liquipedia.net/fortnite/api.php?action=parse&page=${encodeURIComponent(page)}&prop=text&format=json`;
     const response = await fetch(parseUrl, {
@@ -62,39 +63,48 @@ async function fetchRealLiquipediaTournaments(): Promise<
       cache: 'no-store',
     });
 
-    if (!response.ok) continue;
+    if (!response.ok) {
+      debugSample = `HTTP ${response.status} on ${page}`;
+      continue;
+    }
+
     const json = (await response.json()) as {
       parse?: { text?: { '*'?: string } };
     };
     const html = json.parse?.text?.['*'] || '';
     if (!html) continue;
 
-    const blockRegex = /<(?:tr|li|div\s+class="[^"]*divRow[^"]*")[^>]*>([\s\S]*?)<\/(?:tr|li|div)>/gi;
-    let blockMatch: RegExpExecArray | null;
+    // Разбиваем по строкам таблицы Liquipedia (gridRow или tr)
+    const chunks = html.split(/<(?:div\s+class="[^"]*gridRow[^"]*"|tr\b)/i).slice(1);
+    if (!debugSample && chunks.length > 0) {
+      debugSample = chunks[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+    }
 
-    while ((blockMatch = blockRegex.exec(html)) !== null) {
-      const blockHtml = blockMatch[1] || '';
-      const linkMatch = blockHtml.match(
-        /<a[^>]+href="\/fortnite\/([^"]+)"[^>]*title="([^"]+)"/i
+    for (const chunk of chunks) {
+      const rowHtml = chunk.slice(0, 3500);
+      const linkMatches = Array.from(
+        rowHtml.matchAll(/<a[^>]+href="\/fortnite\/([^"]+)"[^>]*title="([^"]+)"/gi)
       );
-      if (!linkMatch) continue;
 
-      const hrefPath = decodeURIComponent(linkMatch[1] || '');
-      const rawTitle = (linkMatch[2] || '').trim();
-
-      if (
-        !rawTitle ||
-        hrefPath.includes(':') ||
-        hrefPath.startsWith('Portal') ||
-        hrefPath.startsWith('Main_Page') ||
-        !/fncs|cup|major|championship|series|invitational|reload|lan|finals|division/i.test(
-          rawTitle
-        )
-      ) {
-        continue;
+      let chosenTitle = '';
+      for (const lm of linkMatches) {
+        const hrefPath = decodeURIComponent(lm[1] || '');
+        const rawTitle = (lm[2] || '').trim();
+        if (
+          rawTitle &&
+          !hrefPath.includes(':') &&
+          !hrefPath.startsWith('Portal') &&
+          !hrefPath.startsWith('Main_Page') &&
+          !/^(S-Tier|A-Tier|B-Tier|C-Tier|Europe|North America|Asia|Brazil|Middle East|Oceania)/i.test(rawTitle)
+        ) {
+          chosenTitle = rawTitle;
+          break;
+        }
       }
 
-      const plainText = blockHtml
+      if (!chosenTitle) continue;
+
+      const plainText = rowHtml
         .replace(/<[^>]+>/g, ' ')
         .replace(/&nbsp;/g, ' ')
         .replace(/\s+/g, ' ')
@@ -117,9 +127,9 @@ async function fetchRealLiquipediaTournaments(): Promise<
           : `${normalizedDate}, ${currentYear} 18:00:00 UTC`
       );
       if (Number.isNaN(parsed.getTime())) continue;
-      if (parsed.getTime() < now.getTime() - 14 * 24 * 60 * 60 * 1000) continue;
+      if (parsed.getTime() < now.getTime() - 21 * 24 * 60 * 60 * 1000) continue;
 
-      const cleanName = rawTitle.replace(/\//g, ' — ');
+      const cleanName = chosenTitle.replace(/\//g, ' — ');
       if (seenTitles.has(cleanName)) continue;
       seenTitles.add(cleanName);
 
@@ -133,13 +143,17 @@ async function fetchRealLiquipediaTournaments(): Promise<
 
       results.push({
         title: cleanName,
-        startDateIso: startDate.toISOString(),
+        startDateIso: parsed.toISOString(),
         endDateIso: endDate.toISOString(),
         status,
       });
 
-      if (results.length >= 12) break;
+      if (results.length >= 15) break;
     }
+  }
+
+  if (results.length === 0 && debugSample) {
+    throw new Error(`Liquipedia sample: ${debugSample}`);
   }
 
   return results;
