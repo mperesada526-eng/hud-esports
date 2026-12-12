@@ -66,14 +66,35 @@ export async function generateMetadata({
     return { title: 'Статтю не знайдено' };
   }
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
+  const ogImageUrl = `${siteUrl}/news/${slug}/opengraph-image`;
+
   return {
     title: article.title,
     description: article.excerpt,
+    alternates: {
+      canonical: `${siteUrl}/news/${slug}`,
+    },
     openGraph: {
       title: article.title,
       description: article.excerpt,
       type: 'article',
+      url: `${siteUrl}/news/${slug}`,
       publishedTime: article.published_at,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: article.title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: article.title,
+      description: article.excerpt,
+      images: [ogImageUrl],
     },
   };
 }
@@ -119,15 +140,40 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   }
 
   const isCs2 = article.videogame === 'cs2';
+  const isFortnite = article.videogame === 'fortnite';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
+  const ogImageUrl = `${siteUrl}/news/${slug}/opengraph-image`;
 
-  // JSON-LD микроразметка NewsArticle для Google
+  // JSON-LD микроразметка NewsArticle для Google Discover та Top Stories
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': `${siteUrl}/news/${slug}`,
+    },
     headline: article.title,
     description: article.excerpt,
+    image: [
+      {
+        '@type': 'ImageObject',
+        url: ogImageUrl,
+        width: 1200,
+        height: 630,
+      },
+    ],
     datePublished: article.published_at,
     dateModified: article.published_at,
+    author: {
+      '@type': 'Organization',
+      name: 'Редакція HUD.UA',
+      url: siteUrl,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'HUD.UA',
+      url: siteUrl,
+    },
     inLanguage: 'uk',
   };
 
@@ -168,10 +214,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               className={`px-2.5 py-0.5 rounded font-extrabold uppercase tracking-wider ${
                 isCs2
                   ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
+                  : isFortnite
+                  ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
                   : 'bg-red-500/15 text-red-400 border border-red-500/30'
               }`}
             >
-              {isCs2 ? 'CS2' : 'Dota 2'}
+              {isCs2 ? 'CS2' : isFortnite ? 'Fortnite' : 'Dota 2'}
             </span>
 
             {article.league_name && (
@@ -196,6 +244,17 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           <p className="text-base sm:text-lg text-zinc-200 font-medium leading-relaxed border-l-4 border-emerald-500 pl-4 py-1 bg-zinc-900/50 rounded-r-lg">
             {article.excerpt}
           </p>
+
+          {/* Крупная обложка 1200x630 в теле статьи (обязательно для Google Discover) */}
+          <figure className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+            <img
+              src={`/news/${slug}/opengraph-image`}
+              alt={article.title}
+              width={1200}
+              height={630}
+              className="w-full h-auto object-cover"
+            />
+          </figure>
 
           {/* Виджет привязанного матча (если есть) */}
           {match && (
