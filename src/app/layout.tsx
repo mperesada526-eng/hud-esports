@@ -10,38 +10,47 @@ const inter = Inter({
   display: 'swap',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'HUD — Кіберспортивний портал, розклад матчів CS2 та Dota 2',
+    default: 'HUD — Кіберспортивний портал, розклад матчів CS2, Dota 2 та Fortnite',
     template: '%s | HUD',
   },
   description:
-    'Актуальний розклад матчів, результати, прямі онлайн-трансляції CS2 та Dota 2 за київським часом. Всі ігри NAVI, Monte, B8, Passion UA та світового кіберспорту.',
+    'Актуальний розклад матчів, результати, прямі онлайн-трансляції CS2, Dota 2 та Fortnite за київським часом. Всі ігри NAVI, Monte, B8, Passion UA та світового кіберспорту.',
   keywords: [
     'hud кіберспорт',
     'кіберспорт україна',
     'cs2 матчі',
     'dota 2 розклад',
+    'fortnite турніри',
+    'fncs розклад',
     'navi розклад матчів',
     'monte матчі',
     'b8 esports',
     'кіберспорт онлайн трансляція',
   ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
   openGraph: {
     type: 'website',
     locale: 'uk_UA',
     url: siteUrl,
     siteName: 'HUD',
-    title: 'HUD — Розклад та результати матчів CS2 і Dota 2',
+    title: 'HUD — Розклад та результати матчів CS2, Dota 2 і Fortnite',
     description:
-      'Стежте за матчами українських та світових команд у CS2 та Dota 2. Лайв-результати, склади команд та стріми.',
-  },
-  robots: {
-    index: true,
-    follow: true,
+      'Стежте за матчами українських та світових команд у CS2, Dota 2 та Fortnite. Лайв-результати, склади команд та стріми.',
   },
 };
 
