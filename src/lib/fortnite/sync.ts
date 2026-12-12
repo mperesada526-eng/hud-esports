@@ -1,3 +1,5 @@
+import https from 'node:https';
+import zlib from 'node:zlib';
 import { GoogleGenAI, Type } from '@google/genai';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { slugify } from '@/lib/utils/slug';
@@ -30,6 +32,47 @@ const UKRAINIAN_FORTNITE_KEYWORDS = [
   'fncs',
 ];
 
+function fetchLiquipediaGzipJson(url: string): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      {
+        headers: {
+          'User-Agent': 'HUD-Esports-Portal/1.0 (https://hud.com.ua; admin@hud.com.ua)',
+          'Accept-Encoding': 'gzip',
+          Accept: 'application/json',
+        },
+      },
+      (res) => {
+        const statusCode = res.statusCode || 0;
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => {
+          const rawBuffer = Buffer.concat(chunks);
+          if (statusCode < 200 || statusCode >= 300) {
+            return reject(
+              new Error(
+                `Liquipedia HTTP ${statusCode}: ${rawBuffer.toString('utf8').slice(0, 120)}`
+              )
+            );
+          }
+          try {
+            const encoding = (res.headers['content-encoding'] || '').toLowerCase();
+            const text =
+              encoding === 'gzip'
+                ? zlib.gunzipSync(rawBuffer).toString('utf8')
+                : rawBuffer.toString('utf8');
+            resolve(JSON.parse(text));
+          } catch (e) {
+            reject(e);
+          }
+        });
+      }
+    );
+    req.on('error', reject);
+  });
+}
+
 async function fetchRealLiquipediaTournaments(): Promise<
   Array<{
     title: string;
@@ -48,37 +91,27 @@ async function fetchRealLiquipediaTournaments(): Promise<
   const seenTitles = new Set<string>();
   const now = new Date();
   const currentYear = now.getUTCFullYear();
-  let debugSample = '';
+  let lastError = '';
 
   for (const page of pages) {
     if (results.length >= 15) break;
 
     const parseUrl = `https://liquipedia.net/fortnite/api.php?action=parse&page=${encodeURIComponent(page)}&prop=text&format=json`;
-    const response = await fetch(parseUrl, {
-      headers: {
-        'User-Agent': 'HUD_Esports_UA/1.0 (https://hud.com.ua; admin@hud.com.ua)',
-        Accept: 'application/json',
-        'Accept-Encoding': 'gzip',
-      },
-      cache: 'no-store',
-    });
+    let json: { parse?: { text?: { '*'?: string } } };
 
-    if (!response.ok) {
-      debugSample = `HTTP ${response.status} on ${page}`;
+    try {
+      json = (await fetchLiquipediaGzipJson(parseUrl)) as {
+        parse?: { text?: { '*'?: string } };
+      };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
       continue;
     }
 
-    const json = (await response.json()) as {
-      parse?: { text?: { '*'?: string } };
-    };
     const html = json.parse?.text?.['*'] || '';
     if (!html) continue;
 
-    // Разбиваем по строкам таблицы Liquipedia (gridRow или tr)
     const chunks = html.split(/<(?:div\s+class="[^"]*gridRow[^"]*"|tr\b)/i).slice(1);
-    if (!debugSample && chunks.length > 0) {
-      debugSample = chunks[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
-    }
 
     for (const chunk of chunks) {
       const rowHtml = chunk.slice(0, 3500);
@@ -95,7 +128,9 @@ async function fetchRealLiquipediaTournaments(): Promise<
           !hrefPath.includes(':') &&
           !hrefPath.startsWith('Portal') &&
           !hrefPath.startsWith('Main_Page') &&
-          !/^(S-Tier|A-Tier|B-Tier|C-Tier|Europe|North America|Asia|Brazil|Middle East|Oceania)/i.test(rawTitle)
+          !/^(S-Tier|A-Tier|B-Tier|C-Tier|Europe|North America|Asia|Brazil|Middle East|Oceania)/i.test(
+            rawTitle
+          )
         ) {
           chosenTitle = rawTitle;
           break;
@@ -152,8 +187,8 @@ async function fetchRealLiquipediaTournaments(): Promise<
     }
   }
 
-  if (results.length === 0 && debugSample) {
-    throw new Error(`Liquipedia sample: ${debugSample}`);
+  if (results.length === 0 && lastError) {
+    throw new Error(lastError);
   }
 
   return results;
