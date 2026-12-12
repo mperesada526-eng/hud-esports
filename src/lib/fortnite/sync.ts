@@ -38,98 +38,108 @@ async function fetchRealLiquipediaTournaments(): Promise<
     status: 'not_started' | 'running' | 'finished';
   }>
 > {
-  const parseUrl =
-    'https://liquipedia.net/fortnite/api.php?action=parse&page=Main_Page&prop=text&format=json';
-
-  const response = await fetch(parseUrl, {
-    headers: {
-      'User-Agent': 'HUD_Esports_UA/1.0 (https://hud.com.ua; admin@hud.com.ua)',
-      Accept: 'application/json',
-      'Accept-Encoding': 'gzip',
-    },
-    cache: 'no-store',
-  });
-
-  if (!response.ok) {
-    throw new Error(`Liquipedia parse HTTP ${response.status}`);
-  }
-
-  const json = (await response.json()) as {
-    parse?: { text?: { '*'?: string } };
-  };
-  const html = json.parse?.text?.['*'] || '';
-  if (!html) return [];
-
+  const pages = ['Portal:Tournaments', 'Main_Page'];
   const results: Array<{
     title: string;
     startDateIso: string;
     endDateIso: string;
     status: 'not_started' | 'running' | 'finished';
   }> = [];
-
   const seenTitles = new Set<string>();
-  const rowRegex =
-    /<li[^>]*>[\s\S]*?<a[^>]+href="\/fortnite\/([^"]+)"[^>]*title="([^"]+)"[\s\S]*?(?:([A-Z][a-z]{2}\s+\d{1,2}(?:\s*-\s*(?:[A-Z][a-z]{2}\s+)?\d{1,2})?,?\s*\d{4})|(\d{4}-\d{2}-\d{2}))?[\s\S]*?<\/li>/gi;
-
   const now = new Date();
   const currentYear = now.getUTCFullYear();
 
-  let match: RegExpExecArray | null;
-  while ((match = rowRegex.exec(html)) !== null) {
-    const hrefPath = decodeURIComponent(match[1] || '');
-    const rawTitle = (match[2] || '').trim();
-    const dateText = (match[3] || match[4] || '').trim();
+  for (const page of pages) {
+    if (results.length >= 12) break;
 
-    if (
-      !rawTitle ||
-      hrefPath.includes(':') ||
-      hrefPath.startsWith('Portal') ||
-      hrefPath.startsWith('Main_Page') ||
-      !/fncs|cup|major|championship|series|invitational|reload|lan|finals/i.test(
-        rawTitle
-      )
-    ) {
-      continue;
-    }
+    const parseUrl = `https://liquipedia.net/fortnite/api.php?action=parse&page=${encodeURIComponent(page)}&prop=text&format=json`;
+    const response = await fetch(parseUrl, {
+      headers: {
+        'User-Agent': 'HUD_Esports_UA/1.0 (https://hud.com.ua; admin@hud.com.ua)',
+        Accept: 'application/json',
+        'Accept-Encoding': 'gzip',
+      },
+      cache: 'no-store',
+    });
 
-    const cleanName = rawTitle.replace(/\//g, ' — ');
-    if (seenTitles.has(cleanName)) continue;
-    seenTitles.add(cleanName);
+    if (!response.ok) continue;
+    const json = (await response.json()) as {
+      parse?: { text?: { '*'?: string } };
+    };
+    const html = json.parse?.text?.['*'] || '';
+    if (!html) continue;
 
-    let startDate: Date | null = null;
-    if (dateText) {
-      const normalizedDate = dateText.replace(
-        /([A-Z][a-z]{2}\s+\d{1,2})\s*-\s*(?:[A-Z][a-z]{2}\s+)?\d{1,2}/,
+    const blockRegex = /<(?:tr|li|div\s+class="[^"]*divRow[^"]*")[^>]*>([\s\S]*?)<\/(?:tr|li|div)>/gi;
+    let blockMatch: RegExpExecArray | null;
+
+    while ((blockMatch = blockRegex.exec(html)) !== null) {
+      const blockHtml = blockMatch[1] || '';
+      const linkMatch = blockHtml.match(
+        /<a[^>]+href="\/fortnite\/([^"]+)"[^>]*title="([^"]+)"/i
+      );
+      if (!linkMatch) continue;
+
+      const hrefPath = decodeURIComponent(linkMatch[1] || '');
+      const rawTitle = (linkMatch[2] || '').trim();
+
+      if (
+        !rawTitle ||
+        hrefPath.includes(':') ||
+        hrefPath.startsWith('Portal') ||
+        hrefPath.startsWith('Main_Page') ||
+        !/fncs|cup|major|championship|series|invitational|reload|lan|finals|division/i.test(
+          rawTitle
+        )
+      ) {
+        continue;
+      }
+
+      const plainText = blockHtml
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const dateMatch = plainText.match(
+        /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}(?:\s*[-–]\s*(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+)?\d{1,2})?,?\s*\d{4}|\d{4}-\d{2}-\d{2})/i
+      );
+      if (!dateMatch) continue;
+
+      const rawDateStr = dateMatch[1];
+      const normalizedDate = rawDateStr.replace(
+        /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2})\s*[-–]\s*(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+)?\d{1,2}/i,
         '$1'
       );
+
       const parsed = new Date(
         normalizedDate.includes('202')
           ? `${normalizedDate} 18:00:00 UTC`
           : `${normalizedDate}, ${currentYear} 18:00:00 UTC`
       );
-      if (!Number.isNaN(parsed.getTime())) {
-        startDate = parsed;
-      }
+      if (Number.isNaN(parsed.getTime())) continue;
+      if (parsed.getTime() < now.getTime() - 14 * 24 * 60 * 60 * 1000) continue;
+
+      const cleanName = rawTitle.replace(/\//g, ' — ');
+      if (seenTitles.has(cleanName)) continue;
+      seenTitles.add(cleanName);
+
+      const endDate = new Date(parsed.getTime() + 4 * 60 * 60 * 1000);
+      const status: 'not_started' | 'running' | 'finished' =
+        now.getTime() > endDate.getTime()
+          ? 'finished'
+          : now.getTime() >= parsed.getTime()
+          ? 'running'
+          : 'not_started';
+
+      results.push({
+        title: cleanName,
+        startDateIso: startDate.toISOString(),
+        endDateIso: endDate.toISOString(),
+        status,
+      });
+
+      if (results.length >= 12) break;
     }
-
-    if (!startDate) continue;
-
-    const endDate = new Date(startDate.getTime() + 4 * 60 * 60 * 1000);
-    const status: 'not_started' | 'running' | 'finished' =
-      now.getTime() > endDate.getTime()
-        ? 'finished'
-        : now.getTime() >= startDate.getTime()
-        ? 'running'
-        : 'not_started';
-
-    results.push({
-      title: cleanName,
-      startDateIso: startDate.toISOString(),
-      endDateIso: endDate.toISOString(),
-      status,
-    });
-
-    if (results.length >= 12) break;
   }
 
   return results;
