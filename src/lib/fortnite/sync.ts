@@ -2,15 +2,6 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { slugify } from '@/lib/utils/slug';
 
-interface LiquipediaTournament {
-  name?: string;
-  pagename?: string;
-  startdate?: string;
-  enddate?: string;
-  prizepool?: string;
-  liquipediatier?: string;
-}
-
 interface FortniteApiNewsItem {
   id: string;
   title: string;
@@ -39,62 +30,110 @@ const UKRAINIAN_FORTNITE_KEYWORDS = [
   'fncs',
 ];
 
-const FNCS_EU_PRO_ROSTER = [
-  {
-    id: 99001,
-    name: 'Vanyak3kk',
-    first_name: 'Іван',
-    last_name: 'Ткаченко',
-    nationality: 'UA',
-    role: 'IGL / Fragger',
-    image_url: null,
-  },
-  {
-    id: 99002,
-    name: 'Malibuca',
-    first_name: 'Данило',
-    last_name: 'Яковенко',
-    nationality: 'UA',
-    role: 'Fragger',
-    image_url: null,
-  },
-  {
-    id: 99003,
-    name: 'Merstach',
-    first_name: 'Андрій',
-    last_name: 'Пирогов',
-    nationality: 'LV',
-    role: 'Support',
-    image_url: null,
-  },
-  {
-    id: 99004,
-    name: 'Queasy',
-    first_name: 'Алекса',
-    last_name: 'Цветкович',
-    nationality: 'RS',
-    role: 'IGL',
-    image_url: null,
-  },
-  {
-    id: 99005,
-    name: 'Th0masHD',
-    first_name: 'Томас',
-    last_name: 'Хоксдал',
-    nationality: 'DK',
-    role: 'Fragger',
-    image_url: null,
-  },
-  {
-    id: 99006,
-    name: 'Kami',
-    first_name: 'Міхал',
-    last_name: 'Каміньскі',
-    nationality: 'PL',
-    role: 'IGL / Support',
-    image_url: null,
-  },
-];
+async function fetchRealLiquipediaTournaments(): Promise<
+  Array<{
+    title: string;
+    startDateIso: string;
+    endDateIso: string;
+    status: 'not_started' | 'running' | 'finished';
+  }>
+> {
+  const parseUrl =
+    'https://liquipedia.net/fortnite/api.php?action=parse&page=Main_Page&prop=text&format=json';
+
+  const response = await fetch(parseUrl, {
+    headers: {
+      'User-Agent': 'HUD_Esports_UA/1.0 (https://hud.com.ua; admin@hud.com.ua)',
+      Accept: 'application/json',
+      'Accept-Encoding': 'gzip',
+    },
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw new Error(`Liquipedia parse HTTP ${response.status}`);
+  }
+
+  const json = (await response.json()) as {
+    parse?: { text?: { '*'?: string } };
+  };
+  const html = json.parse?.text?.['*'] || '';
+  if (!html) return [];
+
+  const results: Array<{
+    title: string;
+    startDateIso: string;
+    endDateIso: string;
+    status: 'not_started' | 'running' | 'finished';
+  }> = [];
+
+  const seenTitles = new Set<string>();
+  const rowRegex =
+    /<li[^>]*>[\s\S]*?<a[^>]+href="\/fortnite\/([^"]+)"[^>]*title="([^"]+)"[\s\S]*?(?:([A-Z][a-z]{2}\s+\d{1,2}(?:\s*-\s*(?:[A-Z][a-z]{2}\s+)?\d{1,2})?,?\s*\d{4})|(\d{4}-\d{2}-\d{2}))?[\s\S]*?<\/li>/gi;
+
+  const now = new Date();
+  const currentYear = now.getUTCFullYear();
+
+  let match: RegExpExecArray | null;
+  while ((match = rowRegex.exec(html)) !== null) {
+    const hrefPath = decodeURIComponent(match[1] || '');
+    const rawTitle = (match[2] || '').trim();
+    const dateText = (match[3] || match[4] || '').trim();
+
+    if (
+      !rawTitle ||
+      hrefPath.includes(':') ||
+      hrefPath.startsWith('Portal') ||
+      hrefPath.startsWith('Main_Page') ||
+      !/fncs|cup|major|championship|series|invitational|reload|lan|finals/i.test(
+        rawTitle
+      )
+    ) {
+      continue;
+    }
+
+    const cleanName = rawTitle.replace(/\//g, ' — ');
+    if (seenTitles.has(cleanName)) continue;
+    seenTitles.add(cleanName);
+
+    let startDate: Date | null = null;
+    if (dateText) {
+      const normalizedDate = dateText.replace(
+        /([A-Z][a-z]{2}\s+\d{1,2})\s*-\s*(?:[A-Z][a-z]{2}\s+)?\d{1,2}/,
+        '$1'
+      );
+      const parsed = new Date(
+        normalizedDate.includes('202')
+          ? `${normalizedDate} 18:00:00 UTC`
+          : `${normalizedDate}, ${currentYear} 18:00:00 UTC`
+      );
+      if (!Number.isNaN(parsed.getTime())) {
+        startDate = parsed;
+      }
+    }
+
+    if (!startDate) continue;
+
+    const endDate = new Date(startDate.getTime() + 4 * 60 * 60 * 1000);
+    const status: 'not_started' | 'running' | 'finished' =
+      now.getTime() > endDate.getTime()
+        ? 'finished'
+        : now.getTime() >= startDate.getTime()
+        ? 'running'
+        : 'not_started';
+
+    results.push({
+      title: cleanName,
+      startDateIso: startDate.toISOString(),
+      endDateIso: endDate.toISOString(),
+      status,
+    });
+
+    if (results.length >= 12) break;
+  }
+
+  return results;
+}
 
 export async function syncFortniteTournaments(): Promise<{
   synced: number;
@@ -102,98 +141,17 @@ export async function syncFortniteTournaments(): Promise<{
 }> {
   try {
     const supabase = createSupabaseAdminClient();
-
-    const minDateIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split('T')[0];
-
-    const cargoUrl = `https://liquipedia.net/fortnite/api.php?action=cargoquery&format=json&tables=Tournaments&fields=name,pagename,startdate,enddate,prizepool,liquipediatier&where=enddate>="${minDateIso}"&order_by=startdate ASC&limit=15`;
-
-    const response = await fetch(cargoUrl, {
-      headers: {
-        'User-Agent': 'HUD-Esports-Portal/1.0 (https://hud.com.ua; contact@hud.com.ua)',
-        Accept: 'application/json',
-        'Accept-Encoding': 'gzip',
-      },
-      cache: 'no-store',
-    });
-
-    let realTournaments: Array<{
-      title: string;
-      startDateIso: string;
-      endDateIso: string;
-      prizePool?: string;
-    }> = [];
-
-    if (response.ok) {
-      const json = (await response.json()) as {
-        cargoquery?: Array<{ title?: LiquipediaTournament }>;
-      };
-      const items = json.cargoquery || [];
-
-      realTournaments = items
-        .map((item) => item.title)
-        .filter((t): t is LiquipediaTournament => Boolean(t?.name && t?.startdate))
-        .map((t) => {
-          const cleanName = (t.name || t.pagename || '').replace(/\//g, ' — ');
-          const startIso = `${t.startdate}T18:00:00.000Z`;
-          const endDateStr = t.enddate || t.startdate;
-          const endIso = `${endDateStr}T22:00:00.000Z`;
-          return {
-            title: cleanName,
-            startDateIso: startIso,
-            endDateIso: endIso,
-            prizePool: t.prizepool,
-          };
-        });
-    }
+    const realTournaments = await fetchRealLiquipediaTournaments();
 
     if (realTournaments.length === 0) {
-      const now = new Date();
-      const dayOfWeek = now.getUTCDay();
-      const daysUntilSaturday = (6 - dayOfWeek + 7) % 7;
-      const baseSaturday = new Date(
-        Date.UTC(
-          now.getUTCFullYear(),
-          now.getUTCMonth(),
-          now.getUTCDate() + daysUntilSaturday,
-          18,
-          0,
-          0
-        )
-      );
-
-      const fallbackSchedule = [
-        { title: 'FNCS Major: Europe — Week 1 Finals', dayOffset: -6, hourUtc: 18 },
-        { title: 'Fortnite Solo Cash Cup: Europe Finals', dayOffset: 0, hourUtc: 17 },
-        { title: 'FNCS Major: Europe — Upper Bracket', dayOffset: 1, hourUtc: 18 },
-        { title: 'Fortnite Duo Cash Cup: Europe Week 1', dayOffset: 7, hourUtc: 17 },
-        { title: 'FNCS Major: Europe — Grand Finals', dayOffset: 8, hourUtc: 18 },
-        { title: 'Fortnite Reload Squads Cash Cup: Europe', dayOffset: 14, hourUtc: 17 },
-      ];
-
-      realTournaments = fallbackSchedule.map((ev) => {
-        const start = new Date(
-          baseSaturday.getTime() + ev.dayOffset * 24 * 60 * 60 * 1000
-        );
-        start.setUTCHours(ev.hourUtc, 0, 0, 0);
-        const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
-        return {
-          title: ev.title,
-          startDateIso: start.toISOString(),
-          endDateIso: end.toISOString(),
-        };
-      });
+      return {
+        synced: 0,
+        error: 'Liquipedia не повернула активних турнірів з підтвердженою датою',
+      };
     }
-
-    const nowMs = Date.now();
 
     const matchRows = realTournaments.map((item) => {
       const cleanName = item.title;
-      const endMs = new Date(item.endDateIso).getTime();
-
-      const status: 'not_started' | 'finished' =
-        nowMs > endMs ? 'finished' : 'not_started';
 
       let hash = 0;
       for (let i = 0; i < cleanName.length; i++) {
@@ -206,15 +164,13 @@ export async function syncFortniteTournaments(): Promise<{
         pandascore_id: syntheticId,
         slug: `${slugify(cleanName)}-${syntheticId}`,
         videogame: 'fortnite',
-        status,
+        status: item.status,
         scheduled_at: item.startDateIso,
-        begin_at: status === 'finished' ? item.startDateIso : null,
-        end_at: status === 'finished' ? item.endDateIso : null,
+        begin_at: item.status !== 'not_started' ? item.startDateIso : null,
+        end_at: item.status === 'finished' ? item.endDateIso : null,
         number_of_games: 1,
         league_name: isFncs ? 'FNCS Championship' : 'Fortnite Competitive',
-        serie_name: item.prizePool
-          ? `Europe • Battle Royale • ${item.prizePool}`
-          : 'Europe • Battle Royale',
+        serie_name: 'Battle Royale • Official Tournament',
         tournament_name: cleanName,
         team1_id: null,
         team1_name: cleanName,
@@ -223,8 +179,8 @@ export async function syncFortniteTournaments(): Promise<{
           'https://upload.wikimedia.org/wikipedia/commons/7/7c/Fortnite_F_lettermark_logo.png',
         team1_score: 0,
         team2_id: null,
-        team2_name: isFncs ? 'FNCS Europe Lobby' : 'EU Cash Cup Lobby',
-        team2_acronym: 'EU',
+        team2_name: isFncs ? 'FNCS Lobby' : 'Competitive Lobby',
+        team2_acronym: 'BR',
         team2_logo: null,
         team2_score: 0,
         winner_id: null,
@@ -232,26 +188,27 @@ export async function syncFortniteTournaments(): Promise<{
         stream_url: 'https://player.twitch.tv/?channel=fortnite&parent=hud.com.ua',
         stream_language: 'en',
         rosters: {
-          team1: FNCS_EU_PRO_ROSTER.slice(0, 3),
-          team2: FNCS_EU_PRO_ROSTER.slice(3, 6),
+          team1: [],
+          team2: [],
         },
         streams_list: [],
         updated_at: new Date().toISOString(),
       };
     });
 
-    if (matchRows.length > 0) {
-      const { error } = await supabase
-        .from('matches')
-        .upsert(matchRows, { onConflict: 'pandascore_id' });
-      if (error) {
-        return { synced: 0, error: `Supabase Fortnite upsert: ${error.message}` };
-      }
+    const { error } = await supabase
+      .from('matches')
+      .upsert(matchRows, { onConflict: 'pandascore_id' });
+    if (error) {
+      return { synced: 0, error: `Supabase Fortnite upsert: ${error.message}` };
     }
 
     return { synced: matchRows.length };
   } catch (err) {
-    return { synced: 0, error: err instanceof Error ? err.message : 'Помилка Fortnite' };
+    return {
+      synced: 0,
+      error: err instanceof Error ? err.message : 'Помилка Fortnite',
+    };
   }
 }
 
