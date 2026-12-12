@@ -1,8 +1,7 @@
-import { ImageResponse } from 'next/og';
-import { createSupabasePublicClient } from '@/lib/supabase/server';
+﻿import { ImageResponse } from 'next/og';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-export const runtime = 'edge';
-export const alt = 'HUD.UA — Кіберспортивні новини';
+export const alt = 'HUD.UA вЂ” РљС–Р±РµСЂСЃРїРѕСЂС‚РёРІРЅС– РЅРѕРІРёРЅРё';
 export const size = {
   width: 1200,
   height: 630,
@@ -15,7 +14,7 @@ interface Props {
 
 export default async function NewsOpenGraphImage({ params }: Props) {
   const { slug } = await params;
-  const supabase = createSupabasePublicClient();
+  const supabase = createSupabaseServerClient();
 
   const { data: article } = await supabase
     .from('articles')
@@ -25,7 +24,7 @@ export default async function NewsOpenGraphImage({ params }: Props) {
     .eq('slug', slug)
     .maybeSingle();
 
-  const title = article?.title || 'Кіберспортивні новини та аналітика на HUD.UA';
+  const title = article?.title || 'РљС–Р±РµСЂСЃРїРѕСЂС‚РёРІРЅС– РЅРѕРІРёРЅРё С‚Р° Р°РЅР°Р»С–С‚РёРєР° РЅР° HUD.UA';
   const league = article?.league_name || 'Esports News';
   const game = (article?.videogame || 'cs2').toUpperCase();
 
@@ -97,7 +96,7 @@ export default async function NewsOpenGraphImage({ params }: Props) {
                 HUD.UA
               </span>
               <span style={{ fontSize: '14px', color: '#a1a1aa' }}>
-                КІБЕРСПОРТИВНИЙ ПОРТАЛ УКРАЇНИ
+                РљР†Р‘Р•Р РЎРџРћР РўРР’РќРР™ РџРћР РўРђР› РЈРљР РђР‡РќР
               </span>
             </div>
           </div>
@@ -224,7 +223,7 @@ export default async function NewsOpenGraphImage({ params }: Props) {
             fontSize: '20px',
           }}
         >
-          <span>Аналітика • Склади команд • Розклад матчів</span>
+          <span>РђРЅР°Р»С–С‚РёРєР° вЂў РЎРєР»Р°РґРё РєРѕРјР°РЅРґ вЂў Р РѕР·РєР»Р°Рґ РјР°С‚С‡С–РІ</span>
           <span style={{ color: '#10b981', fontWeight: 700 }}>hud.com.ua</span>
         </div>
       </div>

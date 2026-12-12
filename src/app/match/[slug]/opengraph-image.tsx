@@ -1,8 +1,7 @@
-import { ImageResponse } from 'next/og';
-import { createSupabasePublicClient } from '@/lib/supabase/server';
+﻿import { ImageResponse } from 'next/og';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-export const runtime = 'edge';
-export const alt = 'HUD.UA — Матч-центр та трансляція';
+export const alt = 'HUD.UA вЂ” РњР°С‚С‡-С†РµРЅС‚СЂ С‚Р° С‚СЂР°РЅСЃР»СЏС†С–СЏ';
 export const size = {
   width: 1200,
   height: 630,
@@ -15,7 +14,7 @@ interface Props {
 
 export default async function MatchOpenGraphImage({ params }: Props) {
   const { slug } = await params;
-  const supabase = createSupabasePublicClient();
+  const supabase = createSupabaseServerClient();
 
   const { data: match } = await supabase
     .from('matches')
@@ -35,10 +34,10 @@ export default async function MatchOpenGraphImage({ params }: Props) {
 
   const statusText =
     match?.status === 'running'
-      ? 'LIVE ТРАНСЛЯЦІЯ'
+      ? 'LIVE РўР РђРќРЎР›РЇР¦Р†РЇ'
       : match?.status === 'finished'
-      ? 'МАТЧ ЗАВЕРШЕНО'
-      : 'АНОНС ТА РОЗКЛАД';
+      ? 'РњРђРўР§ Р—РђР’Р•Р РЁР•РќРћ'
+      : 'РђРќРћРќРЎ РўРђ Р РћР—РљР›РђР”';
 
   return new ImageResponse(
     (
@@ -96,7 +95,7 @@ export default async function MatchOpenGraphImage({ params }: Props) {
               color: '#10b981',
             }}
           >
-            {gameTitle} • {match?.league_name || 'Турнір'}
+            {gameTitle} вЂў {match?.league_name || 'РўСѓСЂРЅС–СЂ'}
           </div>
         </div>
 
@@ -279,7 +278,7 @@ export default async function MatchOpenGraphImage({ params }: Props) {
             fontSize: '19px',
           }}
         >
-          <span>Пряма трансляція українською • Склади • Статистика</span>
+          <span>РџСЂСЏРјР° С‚СЂР°РЅСЃР»СЏС†С–СЏ СѓРєСЂР°С—РЅСЃСЊРєРѕСЋ вЂў РЎРєР»Р°РґРё вЂў РЎС‚Р°С‚РёСЃС‚РёРєР°</span>
           <span style={{ color: '#10b981', fontWeight: 700 }}>hud.com.ua</span>
         </div>
       </div>
