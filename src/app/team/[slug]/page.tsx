@@ -2,61 +2,87 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
+  ChevronRight,
   Users,
   Calendar,
-  CheckCircle2,
-  ChevronRight,
-  MapPin,
-  User,
+  Trophy,
+  Tv,
+  Shield,
 } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { MatchRecord, TeamRecord } from '@/types/database';
+import { formatKyivDateTime } from '@/lib/utils/date';
 import { TeamLogo } from '@/components/ui/TeamLogo';
-import { MatchCard } from '@/components/matches/MatchCard';
+import { FavoriteTeamButton } from '@/components/ui/FavoriteTeamButton';
+import { ShareButtons } from '@/components/ui/ShareButtons';
 import { AdBanner } from '@/components/ads/AdBanner';
 
 export const revalidate = 60;
 
 interface TeamPageProps {
-  params: Promise<{
-    slug: string;
-  }>;
+  params: Promise<{ slug: string }>;
 }
 
-async function getTeamWithMatches(slug: string): Promise<{
-  team: TeamRecord | null;
-  matches: MatchRecord[];
-}> {
+interface RosterPlayer {
+  id?: number;
+  name: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  image_url?: string | null;
+  role?: string | null;
+  nationality?: string | null;
+}
+
+interface TeamRecord {
+  id: string;
+  slug: string;
+  name: string;
+  acronym: string | null;
+  logo_url: string | null;
+  videogame: string;
+  location: string | null;
+  is_ukrainian: boolean;
+  players?: RosterPlayer[] | null;
+}
+
+async function getTeamData(slug: string) {
   const supabase = createSupabaseServerClient();
 
-  const { data: teamData, error: teamError } = await supabase
+  const { data: teamData, error } = await supabase
     .from('teams')
     .select('*')
     .eq('slug', slug)
-    .single();
+    .maybeSingle();
 
-  if (teamError || !teamData) {
-    return { team: null, matches: [] };
+  if (error || !teamData) {
+    return { team: null, upcomingMatches: [], recentMatches: [] };
   }
 
   const team = teamData as TeamRecord;
+  const escapedName = team.name.replace(/,/g, '');
 
-  const { data: matchesData, error: matchesError } = await supabase
-    .from('matches')
-    .select('*')
-    .or(`team1_slug.eq.${slug},team2_slug.eq.${slug}`)
-    .in('status', ['running', 'not_started', 'finished'])
-    .order('scheduled_at', { ascending: false })
-    .limit(50);
-
-  if (matchesError) {
-    console.error('Помилка завантаження матчів команди:', matchesError.message);
-    return { team, matches: [] };
-  }
+  const [upcomingRes, recentRes] = await Promise.all([
+    supabase
+      .from('matches')
+      .select('*')
+      .eq('videogame', team.videogame)
+      .in('status', ['running', 'not_started'])
+      .or(`team1_name.ilike.${escapedName},team2_name.ilike.${escapedName}`)
+      .order('scheduled_at', { ascending: true })
+      .limit(10),
+    supabase
+      .from('matches')
+      .select('*')
+      .eq('videogame', team.videogame)
+      .eq('status', 'finished')
+      .or(`team1_name.ilike.${escapedName},team2_name.ilike.${escapedName}`)
+      .order('scheduled_at', { ascending: false })
+      .limit(10),
+  ]);
 
   return {
     team,
-    matches: (matchesData as MatchRecord[]) || [],
+    upcomingMatches: upcomingRes.data || [],
+    recentMatches: recentRes.data || [],
   };
 }
 
@@ -64,279 +90,253 @@ export async function generateMetadata({
   params,
 }: TeamPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { team } = await getTeamWithMatches(slug);
+  const { team } = await getTeamData(slug);
 
   if (!team) {
-    return {
-      title: 'Команду не знайдено',
-    };
+    return { title: '\u041a\u043e\u043c\u0430\u043d\u0434\u0443 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e' };
   }
 
-  const gameLabel = team.videogame === 'cs2' ? 'CS2' : 'Dota 2';
-  const acronymPart = team.acronym ? ` (${team.acronym})` : '';
-  const title = `${team.name}${acronymPart} — склад команди, розклад матчів та результати (${gameLabel})`;
-  const description = `Актуальний склад команди ${team.name} з ${gameLabel}, розклад найближчих ігор за київським часом, результати останніх матчів та прямі трансляції.`;
+  const gameName =
+    team.videogame === 'cs2'
+      ? 'CS2'
+      : team.videogame === 'fortnite'
+      ? 'Fortnite'
+      : 'Dota 2';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
 
   return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
+    title: `${team.name} (${gameName}) \u2014 \u0440\u043e\u0437\u043a\u043b\u0430\u0434 \u043c\u0430\u0442\u0447\u0456\u0432, \u0441\u043a\u043b\u0430\u0434 \u0442\u0430 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438`,
+    description: `\u0410\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u0438\u0439 \u0440\u043e\u0437\u043a\u043b\u0430\u0434 \u0456\u0433\u043e\u0440, \u043e\u0441\u0442\u0430\u043d\u043d\u0456 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438 \u0442\u0430 \u0441\u043a\u043b\u0430\u0434 \u043a\u043e\u043c\u0430\u043d\u0434\u0438 ${team.name} \u0443 ${gameName} \u043d\u0430 \u043f\u043e\u0440\u0442\u0430\u043b\u0456 HUD.UA.`,
+    alternates: {
+      canonical: `${siteUrl}/team/${slug}`,
     },
   };
 }
 
 export default async function TeamPage({ params }: TeamPageProps) {
   const { slug } = await params;
-  const { team, matches } = await getTeamWithMatches(slug);
+  const { team, upcomingMatches, recentMatches } = await getTeamData(slug);
 
   if (!team) {
     notFound();
   }
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
   const isCs2 = team.videogame === 'cs2';
-
-  const upcomingAndLiveMatches = matches
-    .filter((m) => m.status === 'running' || m.status === 'not_started')
-    .sort(
-      (a, b) =>
-        new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()
-    );
-
-  const pastMatches = matches
-    .filter((m) => m.status === 'finished')
-    .sort(
-      (a, b) =>
-        new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime()
-    );
-
-  // Подсчет побед/поражений по доступным завершенным матчам
-  let wins = 0;
-  let losses = 0;
-
-  for (const m of pastMatches) {
-    const isTeam1 = m.team1_pandascore_id === team.pandascore_id;
-    const teamScore = isTeam1 ? m.team1_score : m.team2_score;
-    const oppScore = isTeam1 ? m.team2_score : m.team1_score;
-
-    if (
-      m.winner_pandascore_id === team.pandascore_id ||
-      teamScore > oppScore
-    ) {
-      wins += 1;
-    } else if (oppScore > teamScore) {
-      losses += 1;
-    }
-  }
+  const isFortnite = team.videogame === 'fortnite';
+  const players = Array.isArray(team.players) ? team.players : [];
 
   return (
     <div className="space-y-6">
-      {/* Верхний горизонтальный баннер */}
       <AdBanner slot="top-leaderboard" />
 
-      {/* Хлебные крошки */}
       <nav
-        aria-label="Навігація"
+        aria-label="Breadcrumb"
         className="flex items-center flex-wrap gap-1.5 text-xs text-zinc-400"
       >
         <Link href="/" className="hover:text-emerald-400 transition-colors">
-          Головна
+          {'\u041c\u0430\u0442\u0447-\u0446\u0435\u043d\u0442\u0440'}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-        <Link
-          href={`/?game=${team.videogame}`}
-          className="hover:text-emerald-400 transition-colors"
-        >
-          {isCs2 ? 'CS2' : 'Dota 2'}
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
-        <span className="text-zinc-300">{team.name}</span>
+        <span className="text-zinc-300 font-semibold">{team.name}</span>
       </nav>
 
-      {/* Карточка профиля команды */}
-      <section className="rounded-2xl bg-gradient-to-r from-zinc-900 via-[#18181b] to-zinc-900 border border-zinc-800 p-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-center gap-5 text-center sm:text-left">
-            <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 shadow-inner">
-              <TeamLogo src={team.image_url} alt={team.name} size={72} />
-            </div>
+      <div className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+        <div className="flex items-center gap-4 sm:gap-5">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-zinc-950 border border-zinc-800 flex items-center justify-center p-2.5 shrink-0">
+            <TeamLogo src={team.logo_url} alt={team.name} size={64} />
+          </div>
 
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span
-                  className={`px-2.5 py-0.5 rounded text-xs font-extrabold uppercase tracking-wider ${
-                    isCs2
-                      ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
-                      : 'bg-red-500/15 text-red-400 border border-red-500/30'
-                  }`}
-                >
-                  {isCs2 ? 'Counter-Strike 2' : 'Dota 2'}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider ${
+                  isCs2
+                    ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
+                    : isFortnite
+                    ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
+                    : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                }`}
+              >
+                {isCs2 ? 'CS2' : isFortnite ? 'Fortnite' : 'Dota 2'}
+              </span>
+
+              {team.is_ukrainian && (
+                <span className="px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11px] font-bold">
+                  {'\ud83c\uddfa\ud83c\udde6 \u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430 \u043a\u043e\u043c\u0430\u043d\u0434\u0430'}
                 </span>
+              )}
 
-                {team.is_ukrainian && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-gradient-to-r from-blue-500/20 to-yellow-500/20 border border-yellow-400/30 text-xs font-semibold text-yellow-200">
-                    🇺🇦 Українська команда
-                  </span>
-                )}
-
-                {team.location && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800 text-xs text-zinc-300 uppercase">
-                    <MapPin className="w-3 h-3 text-zinc-400" />
-                    {team.location}
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                {team.name}{' '}
-                {team.acronym && (
-                  <span className="text-zinc-500 font-bold">
-                    [{team.acronym}]
-                  </span>
-                )}
-              </h1>
-
-              <p className="text-sm text-zinc-400 max-w-xl">
-                Офіційний профіль команди {team.name} у дисципліні{' '}
-                {isCs2 ? 'CS2' : 'Dota 2'}: поточний склад гравців, розклад
-                найближчих ігор та статистика результатів.
-              </p>
+              {team.acronym && (
+                <span className="text-xs font-bold text-zinc-500">
+                  [{team.acronym}]
+                </span>
+              )}
             </div>
-          </div>
 
-          {/* Мини-статистика побед/поражений */}
-          <div className="flex items-center gap-3 bg-zinc-950/90 border border-zinc-800 rounded-xl p-3.5 shrink-0">
-            <div className="text-center px-3">
-              <div className="text-xl font-black text-emerald-400">{wins}</div>
-              <div className="text-[11px] uppercase tracking-wider text-zinc-500">
-                Перемог
-              </div>
-            </div>
-            <div className="w-px h-8 bg-zinc-800" />
-            <div className="text-center px-3">
-              <div className="text-xl font-black text-zinc-300">{losses}</div>
-              <div className="text-[11px] uppercase tracking-wider text-zinc-500">
-                Поразок
-              </div>
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              {team.name}
+            </h1>
+
+            <p className="text-xs sm:text-sm text-zinc-400">
+              {'\u0420\u043e\u0437\u043a\u043b\u0430\u0434 \u043c\u0430\u0442\u0447\u0456\u0432, \u043b\u0430\u0439\u0432-\u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438 \u0442\u0430 \u0430\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u0438\u0439 \u0441\u043a\u043b\u0430\u0434'}
+            </p>
           </div>
         </div>
-      </section>
 
-      {/* Текущий ростер (состав) команды */}
-      <section className="space-y-3.5">
-        <div className="flex items-center gap-2">
-          <Users className="w-5 h-5 text-emerald-400" />
-          <h2 className="text-lg sm:text-xl font-extrabold text-white">
-            Поточний склад {team.name}
-          </h2>
-        </div>
+        <FavoriteTeamButton
+          team={{
+            slug: team.slug,
+            name: team.name,
+            logo: team.logo_url,
+            videogame: team.videogame,
+          }}
+        />
+      </div>
 
-        {team.players && team.players.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-            {team.players.map((player) => {
-              const isUa = player.nationality?.toUpperCase() === 'UA';
-              const fullName = [player.first_name, player.last_name]
-                .filter(Boolean)
-                .join(' ');
+      {players.length > 0 && (
+        <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
+            <Users className="w-5 h-5 text-emerald-400" />
+            <h2>{'\u0410\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u0438\u0439 \u0441\u043a\u043b\u0430\u0434'} {team.name}</h2>
+          </div>
 
-              return (
-                <div
-                  key={player.id}
-                  className={`rounded-xl p-4 border flex flex-col justify-between gap-3 ${
-                    isUa
-                      ? 'bg-blue-500/10 border-yellow-400/35'
-                      : 'bg-[#18181b] border-zinc-800/90'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400">
-                      <User className="w-5 h-5" />
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {isUa && <span title="Україна">🇺🇦</span>}
-                      {player.nationality && (
-                        <span className="text-xs font-mono uppercase px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-zinc-400">
-                          {player.nationality}
-                        </span>
-                      )}
-                    </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            {players.map((player, idx) => (
+              <div
+                key={player.id || `${player.name}-${idx}`}
+                className="rounded-xl bg-zinc-950 border border-zinc-800/90 p-3 flex flex-col items-center text-center gap-2"
+              >
+                {player.image_url ? (
+                  <img
+                    src={player.image_url}
+                    alt={player.name}
+                    className="w-12 h-12 rounded-full object-cover bg-zinc-900 border border-zinc-800"
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-zinc-600" />
                   </div>
-
-                  <div>
-                    <div className="font-extrabold text-base text-white truncate">
-                      {player.name}
-                    </div>
-                    <div className="text-xs text-zinc-400 truncate mt-0.5">
-                      {fullName || 'Гравець основного складу'}
-                    </div>
-                    {player.role && (
-                      <span className="inline-block mt-2 text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 capitalize">
-                        {player.role}
-                      </span>
-                    )}
+                )}
+                <div className="min-w-0 w-full">
+                  <div className="text-sm font-bold text-white truncate">
+                    {player.name}
                   </div>
+                  {(player.first_name || player.last_name) && (
+                    <div className="text-[11px] text-zinc-500 truncate">
+                      {[player.first_name, player.last_name]
+                        .filter(Boolean)
+                        .join(' ')}
+                    </div>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-xl bg-[#18181b] border border-zinc-800 p-6 text-sm text-zinc-400">
-            Інформація про активний ростер команди оновлюється.
-          </div>
-        )}
-      </section>
-
-      {/* Расписание ближайших и лайв матчей команды */}
-      <section className="space-y-3.5 pt-2">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-5 h-5 text-orange-400" />
-          <h2 className="text-lg sm:text-xl font-extrabold text-white">
-            Найближчі матчі {team.name}
-          </h2>
-          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">
-            {upcomingAndLiveMatches.length}
-          </span>
-        </div>
-
-        {upcomingAndLiveMatches.length > 0 ? (
-          <div className="space-y-2.5">
-            {upcomingAndLiveMatches.map((match) => (
-              <MatchCard key={match.id} match={match} />
+              </div>
             ))}
           </div>
-        ) : (
-          <div className="rounded-xl bg-[#18181b] border border-zinc-800 p-6 text-sm text-zinc-400">
-            Наразі у команди {team.name} немає запланованих матчів у розкладі.
-          </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Последние результаты команды */}
-      <section className="space-y-3.5 pt-2">
-        <div className="flex items-center gap-2">
-          <CheckCircle2 className="w-5 h-5 text-zinc-400" />
-          <h2 className="text-lg sm:text-xl font-extrabold text-white">
-            Останні результати {team.name}
-          </h2>
-          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
-            {pastMatches.length}
-          </span>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+        <div className="space-y-6">
+          <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
+              <Calendar className="w-5 h-5 text-emerald-400" />
+              <h2>{'\u041d\u0430\u0439\u0431\u043b\u0438\u0436\u0447\u0456 \u0456\u0433\u0440\u0438 \u0442\u0430 LIVE'} ({upcomingMatches.length})</h2>
+            </div>
+
+            {upcomingMatches.length === 0 ? (
+              <p className="text-sm text-zinc-400 py-4">
+                {'\u041d\u0430\u0440\u0430\u0437\u0456 \u043d\u0435\u043c\u0430\u0454 \u0437\u0430\u043f\u043b\u0430\u043d\u043e\u0432\u0430\u043d\u0438\u0445 \u043e\u0444\u0456\u0446\u0456\u0439\u043d\u0438\u0445 \u043c\u0430\u0442\u0447\u0456\u0432 \u0434\u043b\u044f'} {team.name}.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {upcomingMatches.map((m) => (
+                  <Link
+                    key={m.id}
+                    href={`/match/${m.slug}`}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/90 hover:border-emerald-500/40 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase shrink-0 ${
+                          m.status === 'running'
+                            ? 'bg-emerald-500/20 text-emerald-400 animate-pulse'
+                            : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
+                        }`}
+                      >
+                        {m.status === 'running'
+                          ? 'LIVE'
+                          : formatKyivDateTime(m.scheduled_at)}
+                      </span>
+                      <span className="text-sm font-bold text-white truncate">
+                        {m.team1_name} vs {m.team2_name}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-zinc-400">
+                      <span className="truncate">{m.league_name}</span>
+                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold shrink-0">
+                        <Tv className="w-3.5 h-3.5" />
+                        <span>{'\u041c\u0430\u0442\u0447'}</span>
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
+              <Trophy className="w-5 h-5 text-amber-400" />
+              <h2>{'\u041e\u0441\u0442\u0430\u043d\u043d\u0456 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438'} ({recentMatches.length})</h2>
+            </div>
+
+            {recentMatches.length === 0 ? (
+              <p className="text-sm text-zinc-400 py-4">
+                {'\u0406\u0441\u0442\u043e\u0440\u0456\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u0445 \u0456\u0433\u043e\u0440 \u043f\u043e\u043a\u0438 \u0449\u043e \u043f\u043e\u0440\u043e\u0436\u043d\u044f.'}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {recentMatches.map((m) => (
+                  <Link
+                    key={m.id}
+                    href={`/match/${m.slug}`}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800/90 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-xs font-black text-emerald-400 shrink-0">
+                        {m.team1_score} : {m.team2_score}
+                      </span>
+                      <span className="text-sm font-bold text-zinc-200 truncate">
+                        {m.team1_name} vs {m.team2_name}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-zinc-500">
+                      <span className="truncate">{m.league_name}</span>
+                      <span className="shrink-0">
+                        {formatKyivDateTime(m.scheduled_at)}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5">
+            <ShareButtons
+              url={`${siteUrl}/team/${slug}`}
+              title={`${team.name} \u2014 \u0440\u043e\u0437\u043a\u043b\u0430\u0434 \u043c\u0430\u0442\u0447\u0456\u0432 \u0442\u0430 \u0441\u043a\u043b\u0430\u0434 \u043d\u0430 HUD.UA`}
+            />
+          </div>
         </div>
 
-        {pastMatches.length > 0 ? (
-          <div className="space-y-2.5">
-            {pastMatches.map((match) => (
-              <MatchCard key={match.id} match={match} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl bg-[#18181b] border border-zinc-800 p-6 text-sm text-zinc-400">
-            Історія завершених матчів поки що порожня.
-          </div>
-        )}
-      </section>
+        <aside className="space-y-6 lg:sticky lg:top-20">
+          <AdBanner slot="match-sidebar" />
+        </aside>
+      </div>
     </div>
   );
 }
