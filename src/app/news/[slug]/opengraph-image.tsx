@@ -34,7 +34,7 @@ export default async function NewsOpenGraphImage({ params }: Props) {
       <div style={{ width: '1200px', height: '630px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', backgroundColor: '#09090b', backgroundImage: 'radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.18), transparent 45%), radial-gradient(circle at 15% 85%, rgba(59, 130, 246, 0.14), transparent 45%)', padding: '56px 64px', color: '#ffffff', fontFamily: 'sans-serif', border: '2px solid #27272a' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ width: '44px', height: '44px', borderRadius: '12px', backgroundColor: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#09090b', fontSize: '24px', fontWeight: 900 }}>H</div>
+            <div style={{ width: '44px', height: '44px', borderRadius: '12px', backgroundColor: '#09090b', border: '2px solid #10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981', fontSize: '24px', fontWeight: 900 }}>H</div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '28px', fontWeight: 900, letterSpacing: '1px' }}>HUD.UA</span>
               <span style={{ fontSize: '14px', color: '#a1a1aa' }}>{'\u041a\u0406\u0411\u0415\u0420\u0421\u041f\u041e\u0420\u0422\u0418\u0412\u041d\u0418\u0419 \u041f\u041e\u0420\u0422\u0410\u041b \u0423\u041a\u0420\u0410\u0407\u041d\u0418'}</span>

@@ -35,7 +35,7 @@ export default async function MatchOpenGraphImage({ params }: Props) {
       <div style={{ width: '1200px', height: '630px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', backgroundColor: '#09090b', backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.2), transparent 55%)', padding: '52px 64px', color: '#ffffff', fontFamily: 'sans-serif', border: '2px solid #27272a' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#09090b', fontSize: '22px', fontWeight: 900 }}>H</div>
+            <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: '#09090b', border: '2px solid #10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981', fontSize: '22px', fontWeight: 900 }}>H</div>
             <span style={{ fontSize: '26px', fontWeight: 900 }}>HUD.UA</span>
           </div>
           <div style={{ padding: '8px 18px', borderRadius: '10px', backgroundColor: '#18181b', border: '1px solid #3f3f46', fontSize: '18px', fontWeight: 800, color: '#10b981' }}>
