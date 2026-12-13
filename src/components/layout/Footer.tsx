@@ -1,74 +1,32 @@
 import Link from 'next/link';
 
 export function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
-    <footer className="border-t border-zinc-800/80 bg-[#09090b] mt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* О проекте */}
-          <div className="space-y-3">
-            <div className="font-black text-xl tracking-wider text-white">
-              HUD<span className="text-emerald-400">.UA</span>
-            </div>
-            <p className="text-sm text-zinc-400 leading-relaxed">
-              Український кіберспортивний матч-центр HUD. Розклад ігор,
-              результати в реальному часі, склади команд та прямі трансляції
-              турнірів з Counter-Strike 2 та Dota 2 за київським часом.
-            </p>
-          </div>
-
-          {/* Дисциплины */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-zinc-200 uppercase tracking-wider">
-              Дисципліни
-            </h3>
-            <ul className="space-y-2 text-sm text-zinc-400">
-              <li>
-                <Link
-                  href="/?game=cs2"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Матчі Counter-Strike 2 (CS2)
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/?game=dota2"
-                  className="hover:text-emerald-400 transition-colors"
-                >
-                  Матчі Dota 2
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/?ua=1"
-                  className="hover:text-amber-400 transition-colors"
-                >
-                  Українські команди (NAVI, Monte, B8, Passion UA)
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Правовая информация */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-zinc-200 uppercase tracking-wider">
-              Інформація
-            </h3>
-            <p className="text-xs text-zinc-500 leading-relaxed">
-              Усі логотипи команд та назви турнірів належать їхнім відповідним
-              власникам. Статистичні дані надаються в інформаційних цілях.
-              Інформація на сайті не є закликом до азартних ігор (18+).
-            </p>
-          </div>
+    <footer className="border-t border-zinc-800/90 bg-[#09090b] mt-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
+        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+          <Link href="/" className="font-black text-sm text-white tracking-wider">
+            HUD<span className="text-emerald-400">.UA</span>
+          </Link>
+          <span>
+            {'\u00a9'} {new Date().getFullYear()} {'\u041a\u0456\u0431\u0435\u0440\u0441\u043f\u043e\u0440\u0442\u0438\u0432\u043d\u0438\u0439 \u043f\u043e\u0440\u0442\u0430\u043b \u0423\u043a\u0440\u0430\u0457\u043d\u0438. \u0423\u0441\u0456 \u043c\u0430\u0442\u0447\u0456 \u0432\u043a\u0430\u0437\u0430\u043d\u0456 \u0437\u0430 \u043a\u0438\u0457\u0432\u0441\u044c\u043a\u0438\u043c \u0447\u0430\u0441\u043e\u043c.'}
+          </span>
         </div>
 
-        <div className="border-t border-zinc-800/60 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-4">
-          <p>© {currentYear} HUD. Усі права захищено.</p>
-          <p>Часовий пояс порталу: Europe/Kyiv</p>
-        </div>
+        <nav className="flex flex-wrap items-center justify-center gap-4 font-medium">
+          <Link href="/" className="hover:text-emerald-400 transition-colors">
+            {'\u041c\u0430\u0442\u0447-\u0446\u0435\u043d\u0442\u0440'}
+          </Link>
+          <Link href="/news" className="hover:text-emerald-400 transition-colors">
+            {'\u041d\u043e\u0432\u0438\u043d\u0438'}
+          </Link>
+          <Link href="/about" className="hover:text-emerald-400 transition-colors">
+            {'\u041f\u0440\u043e \u0440\u0435\u0434\u0430\u043a\u0446\u0456\u044e \u0442\u0430 \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u0438'}
+          </Link>
+          <a href="/feed.xml" className="hover:text-emerald-400 transition-colors">
+            RSS
+          </a>
+        </nav>
       </div>
     </footer>
   );

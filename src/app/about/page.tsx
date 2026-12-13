@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ShieldCheck, Radio, Mail, Trophy, Rss } from 'lucide-react';
+import { ShieldCheck, Radio, Mail, Trophy, Rss, Users, CheckCircle2, FileText } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Про редакцію HUD.UA та контакти',
+  title: 'Про редакцію HUD.UA, стандарти та контакти',
   description:
-    'Інформація про український кіберспортивний портал HUD.UA, редакційні стандарти висвітлення турнірів CS2, Dota 2 та Fortnite і контакти для співпраці.',
+    'Детальна інформація про український кіберспортивний портал HUD.UA, команду редакції, редакційні стандарти висвітлення CS2, Dota 2 та Fortnite і контакти для співпраці.',
 };
 
 export default function AboutPage() {
@@ -47,6 +47,44 @@ export default function AboutPage() {
             <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
               {'\u041d\u0430 \u0441\u0442\u043e\u0440\u0456\u043d\u043a\u0430\u0445 \u043c\u0430\u0442\u0447\u0456\u0432 \u043c\u0438 \u043f\u0440\u0456\u043e\u0440\u0438\u0442\u0435\u0442\u043d\u043e \u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0430\u0454\u043c\u043e \u043e\u0444\u0456\u0446\u0456\u0439\u043d\u0456 \u0443\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u043e\u043c\u043e\u0432\u043d\u0456 \u0435\u0444\u0456\u0440\u0438 (Maincast \u0442\u0430 \u043f\u0430\u0440\u0442\u043d\u0435\u0440\u0441\u044c\u043a\u0456 \u043a\u0430\u043d\u0430\u043b\u0438).'}
             </p>
+          </div>
+        </div>
+
+        <div className="border-t border-zinc-800 pt-5 space-y-4">
+          <div className="flex items-center gap-2 text-white font-extrabold text-lg">
+            <FileText className="w-5 h-5 text-emerald-400" />
+            <h2>{'\u0420\u0435\u0434\u0430\u043a\u0446\u0456\u0439\u043d\u0456 \u0441\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u0438 \u0442\u0430 \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 \u0456\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0456\u0457'}</h2>
+          </div>
+          <ul className="space-y-2.5 text-xs sm:text-sm text-zinc-300">
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>{'\u041f\u0435\u0440\u0435\u0432\u0456\u0440\u0435\u043d\u0456 \u0434\u0436\u0435\u0440\u0435\u043b\u0430: \u0443\u0441\u044f \u0456\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0456\u044f \u043f\u0440\u043e \u0447\u0430\u0441 \u043c\u0430\u0442\u0447\u0456\u0432, \u0440\u0430\u0445\u0443\u043d\u043a\u0438 \u0441\u0435\u0440\u0456\u0439 \u0442\u0430 \u0437\u043c\u0456\u043d\u0438 \u0443 \u0441\u043a\u043b\u0430\u0434\u0430\u0445 \u0431\u0430\u0437\u0443\u0454\u0442\u044c\u0441\u044f \u043d\u0430 \u043e\u0444\u0456\u0446\u0456\u0439\u043d\u0438\u0445 \u0434\u0430\u043d\u0438\u0445 \u0442\u0443\u0440\u043d\u0456\u0440\u043d\u0438\u0445 \u043e\u043f\u0435\u0440\u0430\u0442\u043e\u0440\u0456\u0432 (ESL, BLAST, PGL, Valve, Epic Games).'}</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>{'\u0424\u043e\u043a\u0443\u0441 \u043d\u0430 \u0443\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u043e\u043c\u0443 \u043a\u0456\u0431\u0435\u0440\u0441\u043f\u043e\u0440\u0442\u0456: \u043c\u0438 \u043e\u043a\u0440\u0435\u043c\u043e \u0432\u0456\u0434\u0441\u0442\u0435\u0436\u0443\u0454\u043c\u043e \u0432\u0438\u0441\u0442\u0443\u043f\u0438 \u0443\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0438\u0445 \u043a\u043b\u0443\u0431\u0456\u0432 \u0442\u0430 \u0433\u0440\u0430\u0432\u0446\u0456\u0432 \u043d\u0430 \u0441\u0432\u0456\u0442\u043e\u0432\u0456\u0439 \u0441\u0446\u0435\u043d\u0456 CS2, Dota 2 \u0456 Fortnite FNCS.'}</span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>{'\u041f\u0440\u043e\u0437\u043e\u0440\u0456\u0441\u0442\u044c \u0440\u0435\u043a\u043b\u0430\u043c\u0438: \u0443\u0441\u0456 \u043f\u0430\u0440\u0442\u043d\u0435\u0440\u0441\u044c\u043a\u0456 \u0442\u0430 \u0440\u0435\u043a\u043b\u0430\u043c\u043d\u0456 \u0456\u043d\u0442\u0435\u0433\u0440\u0430\u0446\u0456\u0457 \u043c\u0430\u044e\u0442\u044c \u043c\u0430\u0440\u043a\u0443\u0432\u0430\u043d\u043d\u044f \u00ab\u0420\u0435\u043a\u043b\u0430\u043c\u0430\u00bb \u0456 \u043d\u0435 \u0432\u043f\u043b\u0438\u0432\u0430\u044e\u0442\u044c \u043d\u0430 \u0440\u0435\u0434\u0430\u043a\u0446\u0456\u0439\u043d\u0456 \u043c\u0430\u0442\u0435\u0440\u0456\u0430\u043b\u0438.'}</span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="border-t border-zinc-800 pt-5 space-y-3">
+          <div className="flex items-center gap-2 text-white font-extrabold text-lg">
+            <Users className="w-5 h-5 text-emerald-400" />
+            <h2>{'\u0420\u0435\u0434\u0430\u043a\u0446\u0456\u044f \u043f\u043e\u0440\u0442\u0430\u043b\u0443'}</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div className="rounded-xl bg-zinc-950/80 border border-zinc-800/80 p-3.5">
+              <div className="font-bold text-white">{'\u0412\u0438\u043f\u0443\u0441\u043a\u043e\u0432\u0430 \u0440\u0435\u0434\u0430\u043a\u0446\u0456\u044f HUD.UA'}</div>
+              <div className="text-zinc-400 mt-1">{'\u041c\u043e\u043d\u0456\u0442\u043e\u0440\u0438\u043d\u0433 \u043b\u0430\u0439\u0432-\u043c\u0430\u0442\u0447\u0456\u0432, \u043e\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u0442\u0443\u0440\u043d\u0456\u0440\u043d\u0438\u0445 \u0441\u0456\u0442\u043e\u043a, \u043f\u0435\u0440\u0435\u0432\u0456\u0440\u043a\u0430 \u0441\u043a\u043b\u0430\u0434\u0456\u0432 \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u043f\u0443\u0431\u043b\u0456\u043a\u0430\u0446\u0456\u044f \u043d\u043e\u0432\u0438\u043d.'}</div>
+            </div>
+            <div className="rounded-xl bg-zinc-950/80 border border-zinc-800/80 p-3.5">
+              <div className="font-bold text-white">{'\u0410\u043d\u0430\u043b\u0456\u0442\u0438\u0447\u043d\u0438\u0439 \u0432\u0456\u0434\u0434\u0456\u043b'}</div>
+              <div className="text-zinc-400 mt-1">{'\u041f\u0456\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430 \u043f\u0440\u0435\u0432\u2019\u044e \u043a\u043b\u044e\u0447\u043e\u0432\u0438\u0445 \u043c\u0430\u0442\u0447\u0456\u0432 \u043f\u043b\u0435\u0439-\u043e\u0444, \u043e\u0433\u043b\u044f\u0434\u0456\u0432 \u043f\u0430\u0442\u0447\u0456\u0432 CS2, Dota 2 \u0442\u0430 \u0441\u0435\u0437\u043e\u043d\u0456\u0432 Fortnite.'}</div>
+            </div>
           </div>
         </div>
 
