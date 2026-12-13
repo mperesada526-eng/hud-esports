@@ -13,6 +13,7 @@ import { ArticleRecord, MatchRecord } from '@/types/database';
 import { formatKyivDateTime } from '@/lib/utils/date';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { AdBanner } from '@/components/ads/AdBanner';
+import { ShareButtons } from '@/components/ui/ShareButtons';
 
 export const revalidate = 60;
 
@@ -25,6 +26,7 @@ interface ArticlePageProps {
 async function getArticleWithMatch(slug: string): Promise<{
   article: ArticleRecord | null;
   match: MatchRecord | null;
+  relatedArticles: ArticleRecord[];
 }> {
   const supabase = createSupabaseServerClient();
 
@@ -35,25 +37,38 @@ async function getArticleWithMatch(slug: string): Promise<{
     .single();
 
   if (error || !articleData) {
-    return { article: null, match: null };
+    return { article: null, match: null, relatedArticles: [] };
   }
 
   const article = articleData as ArticleRecord;
   let match: MatchRecord | null = null;
 
-  if (article.match_id) {
-    const { data: matchData } = await supabase
-      .from('matches')
-      .select('*')
-      .eq('id', article.match_id)
-      .single();
+  const [matchRes, relatedRes] = await Promise.all([
+    article.match_id
+      ? supabase
+          .from('matches')
+          .select('*')
+          .eq('id', article.match_id)
+          .single()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from('articles')
+      .select('id, slug, title, excerpt, videogame, league_name, published_at')
+      .eq('videogame', article.videogame)
+      .neq('slug', slug)
+      .order('published_at', { ascending: false })
+      .limit(3),
+  ]);
 
-    if (matchData) {
-      match = matchData as MatchRecord;
-    }
+  if (matchRes.data) {
+    match = matchRes.data as MatchRecord;
   }
 
-  return { article, match };
+  return {
+    article,
+    match,
+    relatedArticles: (relatedRes.data || []) as ArticleRecord[],
+  };
 }
 
 export async function generateMetadata({
@@ -63,7 +78,7 @@ export async function generateMetadata({
   const { article } = await getArticleWithMatch(slug);
 
   if (!article) {
-    return { title: 'Статтю не знайдено' };
+    return { title: '\u0421\u0442\u0430\u0442\u0442\u044e \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e' };
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
@@ -99,9 +114,6 @@ export async function generateMetadata({
   };
 }
 
-/**
- * Аккуратно рендерит текст статьи, превращая строки с "## " в стильные H2-подзаголовки
- */
 function renderArticleContent(content: string) {
   const blocks = content
     .split('\n')
@@ -133,7 +145,7 @@ function renderArticleContent(content: string) {
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
-  const { article, match } = await getArticleWithMatch(slug);
+  const { article, match, relatedArticles } = await getArticleWithMatch(slug);
 
   if (!article) {
     notFound();
@@ -144,7 +156,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
   const ogImageUrl = `${siteUrl}/news/${slug}/opengraph-image`;
 
-  // JSON-LD микроразметка NewsArticle для Google Discover та Top Stories
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
@@ -166,7 +177,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     dateModified: article.published_at,
     author: {
       '@type': 'Organization',
-      name: 'Редакція HUD.UA',
+      name: '\u0420\u0435\u0434\u0430\u043a\u0446\u0456\u044f HUD.UA',
       url: siteUrl,
     },
     publisher: {
@@ -184,20 +195,18 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Верхний баннер */}
       <AdBanner slot="top-leaderboard" />
 
-      {/* Хлебные крошки */}
       <nav
-        aria-label="Навігація"
+        aria-label="Breadcrumb"
         className="flex items-center flex-wrap gap-1.5 text-xs text-zinc-400"
       >
         <Link href="/" className="hover:text-emerald-400 transition-colors">
-          Головна
+          {'\u0413\u043e\u043b\u043e\u0432\u043d\u0430'}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
         <Link href="/news" className="hover:text-emerald-400 transition-colors">
-          Новини
+          {'\u041d\u043e\u0432\u0438\u043d\u0438'}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
         <span className="text-zinc-300 truncate max-w-[240px] sm:max-w-md">
@@ -205,10 +214,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         </span>
       </nav>
 
-      {/* Основная сетка: Статья слева + Реклама/Виджет матча справа */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
         <article className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-8 space-y-5">
-          {/* Мета-информация */}
           <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
             <span
               className={`px-2.5 py-0.5 rounded font-extrabold uppercase tracking-wider ${
@@ -231,21 +238,18 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-zinc-500" />
-              {formatKyivDateTime(article.published_at)} (Київ)
+              {formatKyivDateTime(article.published_at)} ({'\u041a\u0438\u0457\u0432'})
             </span>
           </div>
 
-          {/* Заголовок H1 */}
           <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight tracking-tight">
             {article.title}
           </h1>
 
-          {/* Лид-абзац */}
           <p className="text-base sm:text-lg text-zinc-200 font-medium leading-relaxed border-l-4 border-emerald-500 pl-4 py-1 bg-zinc-900/50 rounded-r-lg">
             {article.excerpt}
           </p>
 
-          {/* Крупная обложка 1200x630 в теле статьи (обязательно для Google Discover) */}
           <figure className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
             <img
               src={`/news/${slug}/opengraph-image`}
@@ -256,7 +260,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             />
           </figure>
 
-          {/* Виджет привязанного матча (если есть) */}
           {match && (
             <div className="rounded-xl bg-zinc-950 border border-zinc-800 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -292,23 +295,71 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm transition-colors shrink-0"
               >
                 <Tv className="w-4 h-4" />
-                <span>Сторінка матчу та стрім</span>
+                <span>{'\u0421\u0442\u043e\u0440\u0456\u043d\u043a\u0430 \u043c\u0430\u0442\u0447\u0443 \u0442\u0430 \u0441\u0442\u0440\u0456\u043c'}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           )}
 
-          {/* Основной текст статьи */}
           <div className="space-y-4 pt-2 border-t border-zinc-800/80">
             {renderArticleContent(article.content)}
           </div>
+
+          <ShareButtons
+            url={`${siteUrl}/news/${slug}`}
+            title={article.title}
+          />
         </article>
 
-        {/* Правая колонка с рекламным блоком */}
         <aside className="space-y-6 lg:sticky lg:top-20">
           <AdBanner slot="match-sidebar" />
         </aside>
       </div>
+
+      {relatedArticles.length > 0 && (
+        <section className="space-y-4 pt-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg sm:text-xl font-extrabold text-white">
+              {'\u0421\u0445\u043e\u0436\u0456 \u043d\u043e\u0432\u0438\u043d\u0438 \u0442\u0430 \u0430\u043d\u043e\u043d\u0441\u0438'}
+            </h2>
+            <Link
+              href="/news"
+              className="text-xs sm:text-sm font-semibold text-emerald-400 hover:underline"
+            >
+              {'\u0423\u0441\u0456 \u043d\u043e\u0432\u0438\u043d\u0438 \u2192'}
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {relatedArticles.map((rel) => (
+              <Link
+                key={rel.id}
+                href={`/news/${rel.slug}`}
+                className="group rounded-2xl bg-[#18181b] border border-zinc-800/90 hover:border-emerald-500/40 p-4 flex flex-col justify-between gap-3 transition-all"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                    <span className="font-extrabold uppercase text-emerald-400">
+                      {rel.videogame === 'cs2'
+                        ? 'CS2'
+                        : rel.videogame === 'fortnite'
+                        ? 'Fortnite'
+                        : 'Dota 2'}
+                    </span>
+                    <span>{formatKyivDateTime(rel.published_at)}</span>
+                  </div>
+                  <h3 className="text-sm sm:text-base font-bold text-zinc-100 group-hover:text-emerald-400 transition-colors line-clamp-2">
+                    {rel.title}
+                  </h3>
+                </div>
+                <p className="text-xs text-zinc-400 line-clamp-2">
+                  {rel.excerpt}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

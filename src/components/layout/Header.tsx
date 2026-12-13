@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Newspaper, Radio, Crosshair, Shield, Gamepad2 } from 'lucide-react';
 import { GlobalSearchModal } from '@/components/search/GlobalSearchModal';
 
-function HeaderNav() {
+function HeaderNav({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentGame = searchParams.get('game');
@@ -20,7 +20,13 @@ function HeaderNav() {
   ];
 
   return (
-    <nav className="hidden md:flex items-center gap-1">
+    <nav
+      className={
+        mobile
+          ? 'flex md:hidden items-center gap-1.5 overflow-x-auto px-4 py-2 border-t border-zinc-800/80 bg-[#09090b]'
+          : 'hidden md:flex items-center gap-1'
+      }
+    >
       {navItems.map((item) => {
         const Icon = item.icon;
         let isActive = false;
@@ -37,13 +43,13 @@ function HeaderNav() {
           <Link
             key={item.label}
             href={item.href}
-            className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
               isActive
                 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                 : 'text-zinc-300 hover:text-white hover:bg-zinc-900'
             }`}
           >
-            <Icon className="w-4 h-4 text-emerald-400" />
+            <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
             <span>{item.label}</span>
           </Link>
         );
@@ -88,6 +94,10 @@ export function Header() {
           </div>
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <HeaderNav mobile />
+      </Suspense>
     </header>
   );
 }
