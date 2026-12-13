@@ -13,7 +13,7 @@ export function Footer() {
           </span>
         </div>
 
-        <nav className="flex flex-wrap items-center justify-center gap-4 font-medium">
+        <nav className="flex flex-wrap items-center justify-center gap-5 font-medium">
           <Link href="/" className="hover:text-emerald-400 transition-colors">
             {'\u041c\u0430\u0442\u0447-\u0446\u0435\u043d\u0442\u0440'}
           </Link>
@@ -21,11 +21,8 @@ export function Footer() {
             {'\u041d\u043e\u0432\u0438\u043d\u0438'}
           </Link>
           <Link href="/about" className="hover:text-emerald-400 transition-colors">
-            {'\u041f\u0440\u043e \u0440\u0435\u0434\u0430\u043a\u0446\u0456\u044e \u0442\u0430 \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u0438'}
+            {'\u041f\u0440\u043e \u0440\u0435\u0434\u0430\u043a\u0446\u0456\u044e'}
           </Link>
-          <a href="/feed.xml" className="hover:text-emerald-400 transition-colors">
-            RSS
-          </a>
         </nav>
       </div>
     </footer>
