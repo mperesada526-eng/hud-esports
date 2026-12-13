@@ -84,12 +84,12 @@ async function getTeamData(slug: string) {
 export async function generateMetadata({ params }: TeamPageProps): Promise<Metadata> {
   const { slug } = await params;
   const { team } = await getTeamData(slug);
-  if (!team) return { title: '??????? ?? ????????' };
+  if (!team) return { title: '\u041a\u043e\u043c\u0430\u043d\u0434\u0443 \u043d\u0435 \u0437\u043d\u0430\u0439\u0434\u0435\u043d\u043e' };
   const gameName = team.videogame === 'cs2' ? 'CS2' : team.videogame === 'fortnite' ? 'Fortnite' : 'Dota 2';
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
   return {
-    title: `${team.name} (${gameName}) ? ??????? ??????, ????? ?? ??????????`,
-    description: `?????????? ??????? ????, ??????? ?????????? ?? ????? ??????? ${team.name} ? ${gameName} ?? ??????? HUD.UA.`,
+    title: `${team.name} (${gameName}) \u2014 \u0440\u043e\u0437\u043a\u043b\u0430\u0434 \u043c\u0430\u0442\u0447\u0456\u0432, \u0441\u043a\u043b\u0430\u0434 \u0442\u0430 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438`,
+    description: `\u0410\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u0438\u0439 \u0440\u043e\u0437\u043a\u043b\u0430\u0434 \u0456\u0433\u043e\u0440, \u043e\u0441\u0442\u0430\u043d\u043d\u0456 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438 \u0442\u0430 \u0441\u043a\u043b\u0430\u0434 \u043a\u043e\u043c\u0430\u043d\u0434\u0438 ${team.name} \u0443 ${gameName} \u043d\u0430 \u043f\u043e\u0440\u0442\u0430\u043b\u0456 HUD.UA.`,
     alternates: { canonical: `${siteUrl}/team/${slug}` },
   };
 }
@@ -126,12 +126,12 @@ export default async function TeamPage({ params }: TeamPageProps) {
               </span>
               {team.is_ukrainian && (
                 <span className="px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11px] font-bold">
-                  ???? ?????????? ???????
+                  \ud83c\uddfa\ud83c\udde6 \u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430 \u043a\u043e\u043c\u0430\u043d\u0434\u0430?
                 </span>
               )}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{team.name}</h1>
-            <p className="text-xs sm:text-sm text-zinc-400">??????? ??????, ????-?????????? ?? ?????????? ?????</p>
+            <p className="text-xs sm:text-sm text-zinc-400">\u0420\u043e\u0437\u043a\u043b\u0430\u0434 \u043c\u0430\u0442\u0447\u0456\u0432, \u043b\u0430\u0439\u0432-\u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438 \u0442\u0430 \u0430\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u0438\u0439 \u0441\u043a\u043b\u0430\u0434</p>
           </div>
         </div>
 
@@ -142,7 +142,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
         <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
             <Users className="w-5 h-5 text-emerald-400" />
-            <h2>?????????? ????? {team.name}</h2>
+            <h2>\u0410\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u0438\u0439 \u0441\u043a\u043b\u0430\u0434 ${team.name}</h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
             {players.map((p: any, idx: number) => (
@@ -166,10 +166,10 @@ export default async function TeamPage({ params }: TeamPageProps) {
           <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
               <Calendar className="w-5 h-5 text-emerald-400" />
-              <h2>????????? ???? ?? LIVE ({upcomingMatches.length})</h2>
+              <h2>\u041d\u0430\u0439\u0431\u043b\u0438\u0436\u0447\u0456 \u0456\u0433\u0440\u0438 \u0442\u0430 LIVE ({upcomingMatches.length})</h2>
             </div>
             {upcomingMatches.length === 0 ? (
-              <p className="text-sm text-zinc-400 py-4">?????? ????? ???????????? ????????? ?????? ??? {team.name}.</p>
+              <p className="text-sm text-zinc-400 py-4">\u041d\u0430\u0440\u0430\u0437\u0456 \u043d\u0435\u043c\u0430\u0454 \u0437\u0430\u043f\u043b\u0430\u043d\u043e\u0432\u0430\u043d\u0438\u0445 \u043e\u0444\u0456\u0446\u0456\u0439\u043d\u0438\u0445 \u043c\u0430\u0442\u0447\u0456\u0432 \u0434\u043b\u044f ${team.name}.</p>
             ) : (
               <div className="space-y-2.5">
                 {upcomingMatches.map((m) => (
@@ -182,7 +182,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
                     </div>
                     <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-zinc-400">
                       <span className="truncate">{m.league_name}</span>
-                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold shrink-0"><Tv className="w-3.5 h-3.5" /><span>????</span></span>
+                      <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold shrink-0"><Tv className="w-3.5 h-3.5" /><span>\u041c\u0430\u0442\u0447</span></span>
                     </div>
                   </Link>
                 ))}
@@ -193,10 +193,10 @@ export default async function TeamPage({ params }: TeamPageProps) {
           <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
               <Trophy className="w-5 h-5 text-amber-400" />
-              <h2>??????? ?????????? ({recentMatches.length})</h2>
+              <h2>\u041e\u0441\u0442\u0430\u043d\u043d\u0456 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438 ({recentMatches.length})</h2>
             </div>
             {recentMatches.length === 0 ? (
-              <p className="text-sm text-zinc-400 py-4">??????? ?????????? ???? ???? ?? ???????.</p>
+              <p className="text-sm text-zinc-400 py-4">\u041e\u0441\u0442\u0430\u043d\u043d\u0456 \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u0438 ???? ???? ?? ???????.</p>
             ) : (
               <div className="space-y-2.5">
                 {recentMatches.map((m) => (
@@ -216,7 +216,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
           </section>
 
           <div className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5">
-            <ShareButtons url={`${siteUrl}/team/${slug}`} title={`${team.name} ? ??????? ?????? ?? ????? ?? HUD.UA`} />
+            <ShareButtons url={`${siteUrl}/team/${slug}`} title={`${team.name} \u2014 \u0440\u043e\u0437\u043a\u043b\u0430\u0434 \u043c\u0430\u0442\u0447\u0456\u0432 \u0442\u0430 \u0441\u043a\u043b\u0430\u0434 \u043d\u0430 HUD.UA`} />
           </div>
         </div>
 
