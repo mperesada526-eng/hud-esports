@@ -126,7 +126,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
               </span>
               {team.is_ukrainian && (
                 <span className="px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11px] font-bold">
-                  🇺🇦 Українська команда?
+                  Українська команда?
                 </span>
               )}
             </div>
