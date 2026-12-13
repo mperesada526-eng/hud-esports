@@ -52,6 +52,12 @@ export const metadata: Metadata = {
     description:
       'Стежте за матчами українських та світових команд у CS2, Dota 2 та Fortnite. Лайв-результати, склади команд та стріми.',
   },
+  alternates: {
+    canonical: siteUrl,
+    types: {
+      'application/rss+xml': `/feed.xml`,
+    },
+  },
 };
 
 export default function RootLayout({
