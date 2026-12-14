@@ -126,7 +126,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
               </span>
               {team.is_ukrainian && (
                 <span className="px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[11px] font-bold">
-                  Українська команда?
+                  Українська команда
                 </span>
               )}
             </div>
@@ -196,7 +196,9 @@ export default async function TeamPage({ params }: TeamPageProps) {
               <h2>Останні результати ({recentMatches.length})</h2>
             </div>
             {recentMatches.length === 0 ? (
-              <p className="text-sm text-zinc-400 py-4">Останні результати ???? ???? ?? ???????.</p>
+              <p className="text-sm text-zinc-400 py-4">
+            Історія завершених ігор поки що порожня.
+          </p>
             ) : (
               <div className="space-y-2.5">
                 {recentMatches.map((m) => (
