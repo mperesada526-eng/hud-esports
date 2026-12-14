@@ -56,6 +56,8 @@ async function getMatchesFromSupabase(): Promise<MatchRecord[]> {
   }
 }
 
+const filterTbdMatches = (list: any[]) => (list || []).filter((m) => !(m.team1_name === "TBD" && m.team2_name === "TBD"));
+
 export default async function HomePage({ searchParams }: HomePageProps) {
   const resolvedParams = await searchParams;
   const matches = await getMatchesFromSupabase();
