@@ -47,7 +47,11 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'uk_UA',
     url: siteUrl,
-    siteName: 'HUD',
+    siteName: 'HUD.UA',
+  icons: {
+    icon: [{ url: '/icon', type: 'image/png', sizes: '96x96' }, { url: '/favicon.ico', sizes: 'any' }],
+    apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }],
+  },
     title: 'HUD — Розклад та результати матчів CS2, Dota 2 і Fortnite',
     description:
       'Стежте за матчами українських та світових команд у CS2, Dota 2 та Fortnite. Лайв-результати, склади команд та стріми.',
@@ -70,6 +74,7 @@ export default function RootLayout({
       <body
         className={`${inter.variable} min-h-screen flex flex-col bg-[#09090b] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200`}
       >
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': [{ '@type': 'WebSite', '@id': `${siteUrl}/#website`, url: siteUrl, name: 'HUD.UA', alternateName: ['HUD', 'HUD Esports'], inLanguage: 'uk' }, { '@type': 'Organization', '@id': `${siteUrl}/#organization`, name: 'HUD.UA', url: siteUrl, logo: { '@type': 'ImageObject', url: `${siteUrl}/apple-icon`, width: 180, height: 180 } }] }) }} />
         <Header />
         <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {children}
