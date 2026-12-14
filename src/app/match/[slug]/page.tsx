@@ -20,6 +20,10 @@ import {
 import { generateMatchSeoText } from '@/lib/utils/seo';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { StreamPlayer } from '@/components/matches/StreamPlayer';
+import { MatchVoteWidget } from '@/components/matches/MatchVoteWidget';
+import { MatchH2HBlock, H2HMatchItem } from '@/components/matches/MatchH2HBlock';
+import { ShareButtons } from '@/components/ui/ShareButtons';
+import { slugify } from '@/lib/utils/slug';
 import { AdBanner } from '@/components/ads/AdBanner';
 
 export const revalidate = 60;
@@ -44,6 +48,23 @@ async function getMatchBySlug(slug: string): Promise<MatchRecord | null> {
   }
 
   return data as MatchRecord;
+}
+
+
+async function getMatchH2HAndForm(match: MatchRecord): Promise<{ h2hMatches: H2HMatchItem[]; team1Form: H2HMatchItem[]; team2Form: H2HMatchItem[] }> {
+  if (match.videogame === 'fortnite') return { h2hMatches: [], team1Form: [], team2Form: [] };
+  const supabase = createSupabaseServerClient();
+  const t1 = match.team1_name.replace(/,/g, '');
+  const t2 = match.team2_name.replace(/,/g, '');
+  const [t1Res, t2Res] = await Promise.all([
+    supabase.from('matches').select('id, slug, scheduled_at, league_name, team1_name, team1_score, team2_name, team2_score').eq('videogame', match.videogame).eq('status', 'finished').neq('id', match.id).or(`team1_name.ilike.${t1},team2_name.ilike.${t1}`).order('scheduled_at', { ascending: false }).limit(20),
+    supabase.from('matches').select('id, slug, scheduled_at, league_name, team1_name, team1_score, team2_name, team2_score').eq('videogame', match.videogame).eq('status', 'finished').neq('id', match.id).or(`team1_name.ilike.${t2},team2_name.ilike.${t2}`).order('scheduled_at', { ascending: false }).limit(20),
+  ]);
+  const t1All = (t1Res.data || []) as H2HMatchItem[];
+  const t2All = (t2Res.data || []) as H2HMatchItem[];
+  const lowerT2 = match.team2_name.toLowerCase();
+  const h2hMatches = t1All.filter((m) => m.team1_name.toLowerCase() === lowerT2 || m.team2_name.toLowerCase() === lowerT2).slice(0, 6);
+  return { h2hMatches, team1Form: t1All.slice(0, 5), team2Form: t2All.slice(0, 5) };
 }
 
 export async function generateMetadata({
@@ -322,9 +343,9 @@ export default async function MatchPage({ params }: MatchPageProps) {
           <div className="py-8 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-6 sm:gap-8">
           {/* Команда 1 */}
           <div className="flex flex-col items-center text-center gap-3">
-            {match.team1_slug ? (
+            {(match.team1_slug || slugify(match.team1_name)) ? (
               <Link
-                href={`/team/${match.team1_slug}`}
+                href={`/team/${(match.team1_slug || slugify(match.team1_name))}`}
                 className="group flex flex-col items-center gap-3"
               >
                 <div className="p-3 rounded-2xl bg-zinc-950/80 border border-zinc-800 group-hover:border-emerald-500/50 transition-colors">
@@ -399,9 +420,9 @@ export default async function MatchPage({ params }: MatchPageProps) {
 
           {/* Команда 2 */}
           <div className="flex flex-col items-center text-center gap-3">
-            {match.team2_slug ? (
+            {(match.team2_slug || slugify(match.team2_name)) ? (
               <Link
-                href={`/team/${match.team2_slug}`}
+                href={`/team/${(match.team2_slug || slugify(match.team2_name))}`}
                 className="group flex flex-col items-center gap-3"
               >
                 <div className="p-3 rounded-2xl bg-zinc-950/80 border border-zinc-800 group-hover:border-emerald-500/50 transition-colors">
@@ -538,13 +559,13 @@ export default async function MatchPage({ params }: MatchPageProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <RosterCard
                   teamName={match.team1_name}
-                  teamSlug={match.team1_slug}
+                  teamSlug={(match.team1_slug || slugify(match.team1_name))}
                   teamLogo={match.team1_logo}
                   players={team1Roster}
                 />
                 <RosterCard
                   teamName={match.team2_name}
-                  teamSlug={match.team2_slug}
+                  teamSlug={(match.team2_slug || slugify(match.team2_name))}
                   teamLogo={match.team2_logo}
                   players={team2Roster}
                 />
