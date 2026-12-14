@@ -109,7 +109,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
       <AdBanner slot="top-leaderboard" />
 
       <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-1.5 text-xs text-zinc-400">
-        <Link href="/" className="hover:text-emerald-400 transition-colors">????-?????</Link>
+        <Link href="/" className="hover:text-emerald-400 transition-colors">Матч-центр</Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
         <span className="text-zinc-300 font-semibold">{team.name}</span>
       </nav>
@@ -169,7 +169,7 @@ export default async function TeamPage({ params }: TeamPageProps) {
               <h2>Найближчі ігри та LIVE ({upcomingMatches.length})</h2>
             </div>
             {upcomingMatches.length === 0 ? (
-              <p className="text-sm text-zinc-400 py-4">Наразі немає запланованих офіційних матчів для ${team.name}.</p>
+              <p className="text-sm text-zinc-400 py-4">Наразі немає запланованих офіційних матчів для {team.name}.</p>
             ) : (
               <div className="space-y-2.5">
                 {upcomingMatches.map((m) => (
