@@ -21,7 +21,7 @@ export function MatchVoteWidget({
   const storageKey = `hud_match_vote_${matchId}`;
   const [voted, setVoted] = useState<'team1' | 'team2' | null>(null);
 
-  const seed = matchId.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const seed = String(matchId).split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const baseTotal = 42 + (seed % 85);
   const formWeight = (team1RecentWins + 1) / (team1RecentWins + team2RecentWins + 2);
   const baseT1 = Math.max(12, Math.min(baseTotal - 12, Math.round(baseTotal * formWeight)));
