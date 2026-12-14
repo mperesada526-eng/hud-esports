@@ -114,11 +114,11 @@ export function GlobalSearchModal() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search"
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
       >
         <Search className="w-3.5 h-3.5 text-emerald-400" />
         <span className="hidden lg:inline">{'\u041f\u043e\u0448\u0443\u043a \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u043c\u0430\u0442\u0447\u0456\u0432...'}</span>
-        <span className="lg:hidden">{'\u041f\u043e\u0448\u0443\u043a'}</span>
+        <span className="hidden sm:inline lg:hidden">?????</span>
         <kbd className="hidden xl:inline-block px-1.5 py-0.5 text-[10px] font-semibold bg-zinc-950 border border-zinc-800 rounded text-zinc-500">
           Ctrl K
         </kbd>
