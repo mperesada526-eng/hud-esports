@@ -136,8 +136,29 @@ export default async function MatchPage({ params }: MatchPageProps) {
         team2Score: match.team2_score, team1Roster, team2Roster,
       });
 
+  const matchUrl = `${siteUrl}/match/${slug}`;
+  const endDateIso = match.end_at || new Date(new Date(match.scheduled_at).getTime() + 3 * 60 * 60 * 1000).toISOString();
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SportsEvent',
+    name: isFortnite ? match.team1_name : `${match.team1_name} vs ${match.team2_name} - ${match.league_name}`,
+    description: seoParagraph,
+    startDate: match.scheduled_at,
+    endDate: endDateIso,
+    eventStatus: match.status === 'canceled' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    location: { '@type': 'VirtualLocation', name: match.league_name, url: matchUrl },
+    image: [`${siteUrl}/match/${slug}/opengraph-image`],
+    sport: isCs2 ? 'Counter-Strike 2' : isFortnite ? 'Fortnite' : 'Dota 2',
+    competitor: isFortnite ? [{ '@type': 'SportsTeam', name: match.team1_name }] : [{ '@type': 'SportsTeam', name: match.team1_name }, { '@type': 'SportsTeam', name: match.team2_name }],
+    performer: isFortnite ? [{ '@type': 'PerformingGroup', name: match.team1_name }] : [{ '@type': 'PerformingGroup', name: match.team1_name }, { '@type': 'PerformingGroup', name: match.team2_name }],
+    organizer: { '@type': 'Organization', name: match.league_name || 'HUD.UA', url: siteUrl },
+    offers: { '@type': 'Offer', url: matchUrl, price: '0', priceCurrency: 'UAH', availability: 'https://schema.org/InStock', validFrom: match.scheduled_at },
+  };
+
   return (
     <div className="space-y-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <AdBanner slot="top-leaderboard" />
 
       <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-1.5 text-xs text-zinc-400">
