@@ -24,7 +24,8 @@ export async function GET(request: NextRequest) {
   try {
     const startTime = Date.now();
     const stats = await syncAllMatchesWithPandaScore();
-    const [matchArticlesRes, fortniteArticleRes] = await Promise.all([
+    const skipArticles = request.nextUrl.searchParams.get('articles') === '0';
+    const [matchArticlesRes, fortniteArticleRes] = skipArticles ? [{ generated: 0, errors: [] }, { generated: 0 }] : await Promise.all([
       generateArticlesForUpcomingMatches(2),
       generateFortniteNewsArticle(),
     ]);
