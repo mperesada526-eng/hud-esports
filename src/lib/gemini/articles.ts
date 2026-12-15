@@ -68,11 +68,7 @@ export async function generateArticlesForUpcomingMatches(
       .filter((m) => !existingMatchIds.has(m.id))
       .slice(0, maxArticles);
 
-    const candidateModels = [
-      'gemini-3.5-flash-lite',
-      'gemini-3.5-flash-lite',
-      'gemini-3.5-flash-lite',
-    ];
+    const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview'];
 
     for (const match of candidates) {
       try {
