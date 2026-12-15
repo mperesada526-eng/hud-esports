@@ -22,7 +22,7 @@ export function Header() {
             </div>
             <div className="flex flex-col">
               <span className="text-base sm:text-lg font-black tracking-wider text-white leading-none">HUD<span className="text-emerald-400">.UA</span></span>
-              <span className="hidden sm:block text-[10px] font-semibold tracking-widest text-zinc-500 uppercase mt-1">CS2 ? DOTA 2 ? FORTNITE</span>
+              <span className="hidden sm:block text-[10px] font-semibold tracking-widest text-zinc-500 uppercase mt-1">CS2 • DOTA 2 • FORTNITE</span>
             </div>
           </Link>
 
