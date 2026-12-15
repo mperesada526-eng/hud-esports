@@ -9,6 +9,9 @@ interface GeneratedArticlePayload {
   content: string;
 }
 
+/**
+ * Генерирует до `maxArticles` новых SEO-статей на украинском языке для предстоящих матчей
+ */
 export async function generateArticlesForUpcomingMatches(
   maxArticles: number = 2
 ): Promise<{ generated: number; errors: string[] }> {
@@ -22,16 +25,24 @@ export async function generateArticlesForUpcomingMatches(
 
   const supabase = createSupabaseAdminClient();
   const ai = new GoogleGenAI({ apiKey });
-  const resultStats = { generated: 0, errors: [] as string[] };
+
+  const resultStats = {
+    generated: 0,
+    errors: [] as string[],
+  };
 
   try {
+    // 1. Получаем ID матчей, для которых статьи уже сгенерированы
     const { data: existingArticles } = await supabase
       .from('articles')
       .select('match_id')
       .not('match_id', 'is', null);
 
-    const existingMatchIds = new Set((existingArticles || []).map((a) => a.match_id));
+    const existingMatchIds = new Set(
+      (existingArticles || []).map((a) => a.match_id)
+    );
 
+    // 2. Ищем предстоящие матчи с известными командами (не TBD), отдавая приоритет украинским
     const { data: upcomingMatches, error: matchesError } = await supabase
       .from('matches')
       .select('*')
@@ -47,7 +58,9 @@ export async function generateArticlesForUpcomingMatches(
     if (matchesError || !upcomingMatches) {
       return {
         generated: 0,
-        errors: [matchesError?.message || 'Не вдалося отримати список матчів для статей'],
+        errors: [
+          matchesError?.message || 'Не вдалося отримати список матчів для статей',
+        ],
       };
     }
 
@@ -55,16 +68,26 @@ export async function generateArticlesForUpcomingMatches(
       .filter((m) => !existingMatchIds.has(m.id))
       .slice(0, maxArticles);
 
-    const candidateModels = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
+    const candidateModels = [
+      'gemini-2.5-flash',
+      'gemini-3-flash-preview',
+      'gemini-2.5-flash-lite',
+    ];
 
     for (const match of candidates) {
       try {
-        const gameName = match.videogame === 'cs2' ? 'Counter-Strike 2 (CS2)' : 'Dota 2';
+        const gameName =
+          match.videogame === 'cs2' ? 'Counter-Strike 2 (CS2)' : 'Dota 2';
         const kyivTime = formatKyivDateTime(match.scheduled_at);
-        const team1RosterStr = match.rosters?.team1?.map((p) => p.name).join(', ') || 'основний склад уточнюється';
-        const team2RosterStr = match.rosters?.team2?.map((p) => p.name).join(', ') || 'основний склад уточнюється';
 
-        const prompt = u(`Ти — професійний український кіберспортивний журналіст та SEO-редактор.
+        const team1RosterStr =
+          match.rosters?.team1?.map((p) => p.name).join(', ') ||
+          'основний склад уточнюється';
+        const team2RosterStr =
+          match.rosters?.team2?.map((p) => p.name).join(', ') ||
+          'основний склад уточнюється';
+
+        const prompt = `Ти — професійний український кіберспортивний журналіст та SEO-редактор.
 Напиши цікаву, інформативну та оптимізовану під пошуковий трафік Google статтю-анонс (прев'ю) майбутнього кіберспортивного матчу українською мовою.
 
 Дані про матч:
@@ -81,7 +104,7 @@ export async function generateArticlesForUpcomingMatches(
 2. Заголовок (title) має бути клікабельним та містити назви обох команд, назву гри та ключові слова (напр. "Анонс матчу...", "Протистояння...", "Де дивитись..."). Довжина до 85 символів.
 3. Короткий опис (excerpt) — 2 речення (до 180 символів), що розкривають головну інтригу зустрічі.
 4. Основний текст (content) — 3–4 змістовні абзаци (обсягом 1500–2200 символів). Використовуй підзаголовки формату "## Заголовок розділу" (наприклад: "## Форма команд та інтрига зустрічі", "## Склади колективів", "## Де та коли дивитись онлайн"). Не використовуй жирного виділення зірочками всередині абзаців, пиши чистим текстом з підзаголовками ##.
-5. Обов'язково вкажи точний час початку за Києвом (${kyivTime}) та згадай, що стежити за рахунком і трансляцією можна на нашому кіберспортивному порталі HUD.UA.`);
+5. Обов'язково вкажи точний час початку за Києвом (${kyivTime}) та згадай, що стежити за рахунком і трансляцією можна на нашому кіберспортивному порталі HUD.UA.`;
 
         let rawText: string | undefined;
         let lastModelErr: unknown = null;
@@ -105,6 +128,7 @@ export async function generateArticlesForUpcomingMatches(
                 },
               },
             });
+
             if (response.text) {
               rawText = response.text;
               break;
@@ -115,7 +139,9 @@ export async function generateArticlesForUpcomingMatches(
         }
 
         if (!rawText) {
-          throw lastModelErr instanceof Error ? lastModelErr : new Error('Empty Gemini response');
+          throw lastModelErr instanceof Error
+            ? lastModelErr
+            : new Error('Порожня відповідь від Gemini API');
         }
 
         const parsed = JSON.parse(rawText) as GeneratedArticlePayload;
@@ -138,17 +164,22 @@ export async function generateArticlesForUpcomingMatches(
         });
 
         if (insertError) {
-          resultStats.errors.push(`DB error (${match.slug}): ${insertError.message}`);
+          resultStats.errors.push(
+            `Помилка збереження статті (${match.slug}): ${insertError.message}`
+          );
         } else {
           resultStats.generated += 1;
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Unknown error';
-        resultStats.errors.push(`Gemini error (${match.slug}): ${msg}`);
+        const msg =
+          err instanceof Error ? err.message : 'Невідома помилка генерації';
+        resultStats.errors.push(`Gemini помилка для ${match.slug}: ${msg}`);
       }
     }
   } catch (globalErr) {
-    resultStats.errors.push(globalErr instanceof Error ? globalErr.message : 'Global error');
+    const msg =
+      globalErr instanceof Error ? globalErr.message : 'Глобальна помилка';
+    resultStats.errors.push(msg);
   }
 
   return resultStats;
