@@ -48,13 +48,13 @@ export const metadata: Metadata = {
     locale: 'uk_UA',
     url: siteUrl,
     siteName: 'HUD.UA',
-  icons: {
-    icon: [{ url: '/icon', type: 'image/png', sizes: '96x96' }, { url: '/favicon.ico', sizes: 'any' }],
-    apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }],
-  },
     title: 'HUD — Розклад та результати матчів CS2, Dota 2 і Fortnite',
     description:
       'Стежте за матчами українських та світових команд у CS2, Dota 2 та Fortnite. Лайв-результати, склади команд та стріми.',
+  },
+  icons: {
+    icon: [{ url: '/icon', type: 'image/png', sizes: '96x96' }, { url: '/favicon.ico', sizes: 'any' }],
+    apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }],
   },
   alternates: {
     canonical: siteUrl,
