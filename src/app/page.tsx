@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { MatchRecord } from '@/types/database';
 import { MatchBoard } from '@/components/matches/MatchBoard';
+import { FavoriteTeamsBar } from '@/components/matches/FavoriteTeamsBar';
 import { AdBanner } from '@/components/ads/AdBanner';
 
 export const revalidate = 60;
@@ -57,6 +58,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           </p>
         </div>
       </div>
+
+      <FavoriteTeamsBar matches={matches} />
 
       <MatchBoard
         initialMatches={matches}
