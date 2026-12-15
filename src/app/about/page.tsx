@@ -55,7 +55,7 @@ export default function AboutPage() {
         <div className="border-t border-zinc-800 pt-5 space-y-2.5 text-xs text-zinc-400 leading-relaxed">
           <h2 className="text-sm font-extrabold text-zinc-200 uppercase tracking-wider">Правова інформація та DMCA</h2>
           <p>Портал <strong>HUD.UA</strong> є інформаційно-аналітичним ресурсом і не здійснює власної ретрансляції чи зберігання відеоконтенту. Усі відеоплеєри вбудовані виключно через офіційні API <strong>Twitch</strong> та <strong>YouTube</strong>.</p>
-          <p>Усі назви ігор, логотипи команд та турнірів є торговими марками їхніх правообладателів. DMCA: <a href="mailto:hud.ua.admin@gmail.com" className="text-emerald-400 hover:underline font-semibold">hud.ua.admin@gmail.com</a>.</p>
+          <p>Усі назви ігор, логотипи команд та турнірів є торговими марками їхніх правовласників. DMCA: <a href="mailto:hud.ua.admin@gmail.com" className="text-emerald-400 hover:underline font-semibold">hud.ua.admin@gmail.com</a>.</p>
         </div>
       </div>
     </div>
