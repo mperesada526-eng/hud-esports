@@ -69,9 +69,9 @@ export async function generateArticlesForUpcomingMatches(
       .slice(0, maxArticles);
 
     const candidateModels = [
-      'gemini-2.5-flash',
-      'gemini-3-flash-preview',
-      'gemini-2.5-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
+      'gemini-3.5-flash-lite',
     ];
 
     for (const match of candidates) {

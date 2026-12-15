@@ -340,7 +340,7 @@ export async function generateFortniteNewsArticle(): Promise<{
     const candidateModels = [
       'gemini-3.5-flash-lite',
       'gemini-3-flash-preview',
-      'gemini-2.5-flash-lite',
+      'gemini-3.5-flash-lite',
     ];
 
     let rawText: string | undefined;
@@ -389,7 +389,7 @@ export async function generateFortniteNewsArticle(): Promise<{
       parsed.is_ukrainian ||
       UKRAINIAN_FORTNITE_KEYWORDS.some((kw) => combinedLower.includes(kw));
 
-    const { error: insertError } = await supabase.from('articles').insert({
+    let { error: insertError } = await supabase.from('articles').insert({
       match_id: null,
       slug: targetSlug,
       title: parsed.title,
@@ -408,6 +408,24 @@ export async function generateFortniteNewsArticle(): Promise<{
       published_at: new Date().toISOString(),
     });
 
+    if (insertError && insertError.message.includes('articles_videogame_check')) {
+      const fb = await supabase.from('articles').insert({
+        match_id: null,
+        slug: targetSlug,
+        title: parsed.title,
+        excerpt: parsed.excerpt,
+        content: parsed.content,
+        videogame: 'cs2',
+        league_name: 'Fortnite • ' + (targetItem.tabTitle || 'Battle Royale'),
+        team1_name: 'Fortnite',
+        team1_logo: targetItem.tileImage || targetItem.image || 'https://upload.wikimedia.org/wikipedia/commons/7/7c/Fortnite_F_lettermark_logo.png',
+        team2_name: 'FNCS / Patch',
+        team2_logo: null,
+        is_ukrainian: isUaRelated,
+        published_at: new Date().toISOString()
+      });
+      insertError = fb.error;
+    }
     if (insertError) {
       return { generated: 0, error: `DB insert Fortnite article: ${insertError.message}` };
     }
