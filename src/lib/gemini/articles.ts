@@ -13,13 +13,13 @@ interface GeneratedArticlePayload {
  * Генерирует до `maxArticles` новых SEO-статей на украинском языке для предстоящих матчей
  */
 const KNOWN_ARTICLE_HEADINGS = [
-  '????? ?????? ?? ??????? ????????',
-  '????? ?????? ?? ???????',
-  '?????? ??????????',
-  '?? ?? ???? ???????? ??????',
-  '?? ???????? ??????',
-  '??????? ?? ????',
-  '??????? ????????? ?? ??????????',
+  '\u0424\u043e\u0440\u043c\u0430 \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u0456\u043d\u0442\u0440\u0438\u0433\u0430 \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0456',
+  '\u0424\u043e\u0440\u043c\u0430 \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u0456\u043d\u0442\u0440\u0438\u0433\u0430',
+  '\u0421\u043a\u043b\u0430\u0434\u0438 \u043a\u043e\u043b\u0435\u043a\u0442\u0438\u0432\u0456\u0432',
+  '\u0414\u0435 \u0442\u0430 \u043a\u043e\u043b\u0438 \u0434\u0438\u0432\u0438\u0442\u0438\u0441\u044c \u043e\u043d\u043b\u0430\u0439\u043d',
+  '\u0414\u0435 \u0434\u0438\u0432\u0438\u0442\u0438\u0441\u044c \u043e\u043d\u043b\u0430\u0439\u043d',
+  '\u041f\u0440\u043e\u0433\u043d\u043e\u0437 \u043d\u0430 \u043c\u0430\u0442\u0447',
+  '\u0406\u0441\u0442\u043e\u0440\u0456\u044f \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0435\u0439 \u0442\u0430 \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0430',
 ];
 
 export function normalizeArticleMarkdown(raw: string): string {
@@ -28,8 +28,13 @@ export function normalizeArticleMarkdown(raw: string): string {
     .replace(/\s*#{2,3}\s*/g, '\n\n## ');
 
   for (const heading of KNOWN_ARTICLE_HEADINGS) {
-    const re = new RegExp(`(## ${heading})\\s+([?-?????A-Z])`, 'g');
-    text = text.replace(re, '$1\n\n$2');
+    const needle = `## ${heading} `;
+    let pos = 0;
+    while ((pos = text.indexOf(needle, pos)) !== -1) {
+      const insertAt = pos + `## ${heading}`.length;
+      text = text.slice(0, insertAt) + '\n\n' + text.slice(insertAt).replace(/^\s+/, '');
+      pos = insertAt + 2;
+    }
   }
 
   return text.replace(/\n{3,}/g, '\n\n').trim();
