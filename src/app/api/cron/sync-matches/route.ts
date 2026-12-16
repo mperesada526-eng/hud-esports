@@ -24,7 +24,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const startTime = Date.now();
-    const stats = await syncAllMatchesWithPandaScore();
+    const skipSync = request.nextUrl.searchParams.get('sync') === '0';
+    const stats = skipSync
+      ? { cs2Synced: 0, dota2Synced: 0, fortniteSynced: 0, errors: [] }
+      : await syncAllMatchesWithPandaScore();
 
     const supabase = createSupabaseAdminClient();
     const { data: dirtyArticles } = await supabase
