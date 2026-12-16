@@ -56,7 +56,7 @@ async function getTeamData(slug: string) {
   const isT1 = slugify(sample.team1_name || '') === slug;
   const teamName = isT1 ? sample.team1_name : sample.team2_name;
   const teamLogo = isT1 ? sample.team1_logo : sample.team2_logo;
-  const rosters = (sample.rosters || {}) as { team1?: unknown[]; team2?: unknown[] };
+  const rosters = (sample.rosters || {}) as { team1?: any[]; team2?: any[] };
   const players = (isT1 ? rosters.team1 : rosters.team2) || [];
 
   const synthesizedTeam = {
