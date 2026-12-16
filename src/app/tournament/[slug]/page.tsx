@@ -39,7 +39,7 @@ async function getTournamentBySlug(slug: string) {
   }
 
   return {
-    leagueName: sample.league_name as string,
+    leagueName: (sample.videogame === 'fortnite' ? normalizeFortniteEvent(sample) : sample.league_name) as string,
     videogame: sample.videogame as string,
     allMatches: matched as BracketMatch[],
     upcoming: matched.filter((m) => m.status === 'running' || m.status === 'not_started').sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime()),

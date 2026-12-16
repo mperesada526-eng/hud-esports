@@ -15,14 +15,15 @@ export default async function TournamentsPage({ searchParams }: { searchParams: 
   const { game } = await searchParams;
   const activeGame = game && ['cs2', 'dota2', 'fortnite'].includes(game) ? game : 'all';
   const supabase = createSupabaseServerClient();
-  let query = supabase.from('matches').select('league_name, videogame, status, scheduled_at, team1_name, team2_name, has_ukrainian_team').order('scheduled_at', { ascending: false }).limit(400);
+  let query = supabase.from('matches').select('league_name, serie_name, videogame, status, scheduled_at, team1_name, team2_name, has_ukrainian_team').order('scheduled_at', { ascending: false }).limit(400);
   if (activeGame !== 'all') query = query.eq('videogame', activeGame);
   const { data: rows } = await query;
 
   const map = new Map<string, { slug: string; name: string; videogame: string; status: 'live' | 'upcoming' | 'finished'; matchesCount: number; teams: string[] }>();
   for (const r of rows || []) {
-    if (!r.league_name) continue;
-    const key = `${r.league_name.toLowerCase()}__${r.videogame}`;
+    const displayLeagueName = r.videogame === 'fortnite' ? getFortniteEventTitle(r) : r.league_name;
+    if (!displayLeagueName) continue;
+    const key = `${displayLeagueName.toLowerCase()}__${r.videogame}`;
     const rowStatus = r.status === 'running' ? 'live' : r.status === 'not_started' ? 'upcoming' : 'finished';
     const ex = map.get(key);
     if (!ex) {
