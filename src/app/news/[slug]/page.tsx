@@ -115,11 +115,11 @@ export async function generateMetadata({
 }
 
 function renderArticleContent(content: string) {
-  const withBreaks = content
+  const normalized = content
     .replace(/\r\n/g, '\n')
-    .replace(/\s*##\s+/g, '\n\n## ');
+    .replace(/\s*#{2,3}\s*/g, '\n\n## ');
 
-  const rawBlocks = withBreaks
+  const rawBlocks = normalized
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
@@ -128,8 +128,8 @@ function renderArticleContent(content: string) {
 
   rawBlocks.forEach((block, index) => {
     if (block.startsWith('## ')) {
-      const withoutHashes = block.replace(/^##\s+/, '').trim();
-      const knownHeadings = [
+      const clean = block.replace(/^##\s+/, '').trim();
+      const knownTitles = [
         '????? ?????? ?? ??????? ????????',
         '????? ?????? ?? ???????',
         '?????? ??????????',
@@ -139,23 +139,21 @@ function renderArticleContent(content: string) {
         '??????? ????????? ?? ??????????',
       ];
 
-      let headingText = withoutHashes;
-      let restParagraph = '';
+      let h2Title = clean;
+      let bodyText = '';
 
-      const matchedKnown = knownHeadings.find((kh) =>
-        withoutHashes.toLowerCase().startsWith(kh.toLowerCase())
+      const found = knownTitles.find((t) =>
+        clean.toLowerCase().startsWith(t.toLowerCase())
       );
 
-      if (matchedKnown && withoutHashes.length > matchedKnown.length + 3) {
-        headingText = withoutHashes.slice(0, matchedKnown.length).trim();
-        restParagraph = withoutHashes.slice(matchedKnown.length).trim();
-      } else if (withoutHashes.length > 65) {
-        const splitMatch = withoutHashes.match(
-          /^([?-?????A-Z][?-?????a-z0-9'?\-]+(?:\s+[?-?????a-z0-9'?\-]+){1,5})\s+([?-?????A-Z][\s\S]+)$/
-        );
-        if (splitMatch) {
-          headingText = splitMatch[1].trim();
-          restParagraph = splitMatch[2].trim();
+      if (found && clean.length > found.length + 2) {
+        h2Title = clean.slice(0, found.length).trim();
+        bodyText = clean.slice(found.length).trim();
+      } else if (clean.length > 55) {
+        const m = clean.match(/^([^.!?]{12,55}?)\s+([?-?????A-Z][\s\S]+)$/);
+        if (m) {
+          h2Title = m[1].trim();
+          bodyText = m[2].trim();
         }
       }
 
@@ -164,17 +162,17 @@ function renderArticleContent(content: string) {
           key={`h-${index}`}
           className="text-lg sm:text-xl font-extrabold text-white pt-4 pb-1"
         >
-          {headingText}
+          {h2Title}
         </h2>
       );
 
-      if (restParagraph) {
+      if (bodyText) {
         elements.push(
           <p
             key={`hp-${index}`}
             className="text-sm sm:text-base text-zinc-300 leading-relaxed"
           >
-            {restParagraph}
+            {bodyText}
           </p>
         );
       }
