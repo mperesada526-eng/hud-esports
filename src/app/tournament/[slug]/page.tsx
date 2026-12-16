@@ -26,8 +26,8 @@ function normalizeFortniteEvent(m: {
     return m.league_name || 'Fortnite Competitive';
   }
   return raw
-    .replace(/:\s*(EU|Europe|NAC|NAW|NA|Brazil|BR|Asia|OCE|Oceania|ME|Middle East)\b.*$/i, '')
-    .replace(/\s*-\s*(EU|Europe|NAC|NAW|NA|Brazil|BR|Asia|OCE|Oceania|ME|Middle East)\b.*$/i, '')
+    .replace(/:\s*(EU|Europe|NAC|NAW|NA|North America|Brazil|BR|Asia|OCE|Oceania|ME|Middle East)\b.*$/i, '')
+    .replace(/\s*-\s*(EU|Europe|NAC|NAW|NA|North America|Brazil|BR|Asia|OCE|Oceania|ME|Middle East)\b.*$/i, '')
     .trim();
 }
 
@@ -145,11 +145,11 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
         className="flex items-center flex-wrap gap-1.5 text-xs text-zinc-400"
       >
         <Link href="/" className="hover:text-emerald-400 transition-colors">
-          ????-?????
+          {'????-?????'}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
         <Link href="/tournaments" className="hover:text-emerald-400 transition-colors">
-          ???????
+          {'???????'}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
         <span className="text-zinc-300 font-semibold truncate">{data.leagueName}</span>
@@ -169,15 +169,15 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
             {isCs2 ? 'Counter-Strike 2' : isFortnite ? 'Fortnite' : 'Dota 2'}
           </span>
           <span className="text-xs font-semibold text-zinc-400">
-            ?????? ??????: {data.allMatches.length}
+            {'?????? ??????:'} {data.allMatches.length}
           </span>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-          {data.leagueName} ? ???????? ????? ?? ??????? ??????
+          {data.leagueName} ? {'???????? ????? ?? ??????? ??????'}
         </h1>
         <p className="text-xs sm:text-sm text-zinc-400">
-          ?????? ?? ???????????? ?????, ?????? ????-??? ?? ???????????? ?????? ?????????? ?? ????????? ?????.
+          {'?????? ?? ???????????? ?????, ?????? ????-??? ?? ???????????? ?????? ?????????? ?? ????????? ?????.'}
         </p>
       </div>
 
@@ -187,7 +187,7 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
         <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
             <Users className="w-5 h-5 text-emerald-400" />
-            <h2>???????-???????? ({data.teams.length})</h2>
+            <h2>{'???????-????????'} ({data.teams.length})</h2>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
@@ -213,7 +213,7 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
             <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
                 <Calendar className="w-5 h-5 text-emerald-400" />
-                <h2>????????? ????? ?? LIVE ({data.upcoming.length})</h2>
+                <h2>{'????????? ????? ?? LIVE'} ({data.upcoming.length})</h2>
               </div>
               <div className="space-y-2">
                 {data.upcoming.map((m) => (
@@ -242,7 +242,7 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-semibold shrink-0">
                       <Tv className="w-3.5 h-3.5" />
-                      <span>????</span>
+                      <span>{'????????'}</span>
                     </span>
                   </Link>
                 ))}
@@ -253,11 +253,11 @@ export default async function TournamentDetailPage({ params }: TournamentPagePro
           <section className="rounded-2xl bg-[#18181b] border border-zinc-800/90 p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2 text-white font-extrabold text-base sm:text-lg">
               <Trophy className="w-5 h-5 text-amber-400" />
-              <h2>?????????? ???? ({data.finished.length})</h2>
+              <h2>{'?????????? ????'} ({data.finished.length})</h2>
             </div>
             {data.finished.length === 0 ? (
               <p className="text-sm text-zinc-400 py-3">
-                ?????????? ?????? ?? ????? ??????? ???? ?????.
+                {'?????????? ?????? ?? ????? ??????? ???? ?????.'}
               </p>
             ) : (
               <div className="space-y-2">
