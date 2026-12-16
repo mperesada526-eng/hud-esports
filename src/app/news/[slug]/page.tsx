@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { ArticleRecord, MatchRecord } from '@/types/database';
-import { formatKyivDateTime } from '@/lib/utils/date';
+import { formatKyivDateTime, formatKyivTime } from '@/lib/utils/date';
 import { TeamLogo } from '@/components/ui/TeamLogo';
 import { AdBanner } from '@/components/ads/AdBanner';
 import { ShareButtons } from '@/components/ui/ShareButtons';
@@ -114,8 +114,15 @@ export async function generateMetadata({
   };
 }
 
-function renderArticleContent(content: string) {
-  const withBreaks = content
+function renderArticleContent(content: string, actualMatchTime?: string | null) {
+  let prepared = content;
+  if (actualMatchTime) {
+    prepared = prepared.replace(
+      /(\u043e\s+|\u0432\s+|\u043f\u043e\u0447\u0430\u0442\u043e\u043a\s+\u043e\s+)(\d{1,2}:\d{2})(?=\s+\u0437\u0430\s+\u043a\u0438\u0457\u0432)/gi,
+      `$1${actualMatchTime}`
+    );
+  }
+  const withBreaks = prepared
     .replace(/\r\n/g, '\n')
     .replace(/\s*#{2,3}\s*/g, '\n\n## ');
 
@@ -338,7 +345,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           )}
 
           <div className="space-y-4 pt-2 border-t border-zinc-800/80">
-            {renderArticleContent(article.content)}
+            {renderArticleContent(article.content, match ? formatKyivTime(match.scheduled_at) : null)}
           </div>
 
           <ShareButtons
