@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { syncAllMatchesWithPandaScore } from '@/lib/pandascore/sync';
-import { generateArticlesForUpcomingMatches } from '@/lib/gemini/articles';
+import { generateArticlesForUpcomingMatches, normalizeArticleMarkdown } from '@/lib/gemini/articles';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { generateFortniteNewsArticle } from '@/lib/fortnite/sync';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,21 @@ export async function GET(request: NextRequest) {
   try {
     const startTime = Date.now();
     const stats = await syncAllMatchesWithPandaScore();
+
+    const supabase = createSupabaseAdminClient();
+    const { data: dirtyArticles } = await supabase
+      .from('articles')
+      .select('id, slug, content')
+      .ilike('content', '%##%')
+      .limit(30);
+
+    for (const art of dirtyArticles || []) {
+      const cleaned = normalizeArticleMarkdown(art.content || '');
+      if (cleaned && cleaned !== art.content) {
+        await supabase.from('articles').update({ content: cleaned }).eq('id', art.id);
+        revalidatePath(`/news/${art.slug}`);
+      }
+    }
     const skipArticles = request.nextUrl.searchParams.get('articles') === '0';
     const [matchArticlesRes, fortniteArticleRes] = skipArticles ? [{ generated: 0, errors: [] }, { generated: 0 }] : await Promise.all([
       generateArticlesForUpcomingMatches(2),
@@ -33,6 +49,7 @@ export async function GET(request: NextRequest) {
 
     revalidatePath('/');
     revalidatePath('/news');
+    revalidatePath('/news/[slug]', 'page');
     revalidatePath('/tournaments');
     revalidatePath('/feed.xml');
     revalidatePath('/sitemap.xml');
