@@ -115,11 +115,11 @@ export async function generateMetadata({
 }
 
 function renderArticleContent(content: string) {
-  const normalized = content
+  const withBreaks = content
     .replace(/\r\n/g, '\n')
     .replace(/\s*#{2,3}\s*/g, '\n\n## ');
 
-  const rawBlocks = normalized
+  const rawBlocks = withBreaks
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
@@ -128,32 +128,19 @@ function renderArticleContent(content: string) {
 
   rawBlocks.forEach((block, index) => {
     if (block.startsWith('## ')) {
-      const clean = block.replace(/^##\s+/, '').trim();
-      const knownTitles = [
-        '????? ?????? ?? ??????? ????????',
-        '????? ?????? ?? ???????',
-        '?????? ??????????',
-        '?? ?? ???? ???????? ??????',
-        '?? ???????? ??????',
-        '??????? ?? ????',
-        '??????? ????????? ?? ??????????',
-      ];
+      const withoutHashes = block.replace(/^##\s+/, '').trim();
+      let headingText = withoutHashes;
+      let restParagraph = '';
 
-      let h2Title = clean;
-      let bodyText = '';
-
-      const found = knownTitles.find((t) =>
-        clean.toLowerCase().startsWith(t.toLowerCase())
-      );
-
-      if (found && clean.length > found.length + 2) {
-        h2Title = clean.slice(0, found.length).trim();
-        bodyText = clean.slice(found.length).trim();
-      } else if (clean.length > 55) {
-        const m = clean.match(/^([^.!?]{12,55}?)\s+([?-?????A-Z][\s\S]+)$/);
-        if (m) {
-          h2Title = m[1].trim();
-          bodyText = m[2].trim();
+      if (withoutHashes.length > 52) {
+        const words = withoutHashes.split(/\s+/);
+        for (let i = 2; i <= Math.min(6, words.length - 2); i++) {
+          const nextWord = words[i];
+          if (/^[A-Z\u0410-\u042f\u0406\u0407\u0404\u0490]/.test(nextWord)) {
+            headingText = words.slice(0, i).join(' ');
+            restParagraph = words.slice(i).join(' ');
+            break;
+          }
         }
       }
 
@@ -162,17 +149,17 @@ function renderArticleContent(content: string) {
           key={`h-${index}`}
           className="text-lg sm:text-xl font-extrabold text-white pt-4 pb-1"
         >
-          {h2Title}
+          {headingText}
         </h2>
       );
 
-      if (bodyText) {
+      if (restParagraph) {
         elements.push(
           <p
             key={`hp-${index}`}
             className="text-sm sm:text-base text-zinc-300 leading-relaxed"
           >
-            {bodyText}
+            {restParagraph}
           </p>
         );
       }
