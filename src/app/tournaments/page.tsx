@@ -54,7 +54,7 @@ export default async function TournamentsPage({ searchParams }: TournamentsPageP
       'league_name, serie_name, videogame, status, scheduled_at, team1_name, team2_name, has_ukrainian_team'
     )
     .order('scheduled_at', { ascending: false })
-    .limit(400);
+    .limit(1000);
 
   if (activeGame !== 'all') {
     query = query.eq('videogame', activeGame);
