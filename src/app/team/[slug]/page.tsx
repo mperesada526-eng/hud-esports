@@ -66,7 +66,7 @@ async function getTeamData(slug: string) {
     acronym: null,
     logo_url: teamLogo,
     videogame: sample.videogame,
-    is_ukrainian: Boolean(sample.has_ukrainian_team),
+    is_ukrainian: ['navi','natus vincere','monte','b8','passion ua','lazer cats','favbet','leo','kono','ikla','tnl','inner circle','ukraine'].some((kw) => slug.replace(/-/g, ' ').toLowerCase().includes(kw)) || (Array.isArray(players) && players.filter((p) => p?.nationality?.toUpperCase() === 'UA').length >= 2),
     players,
   };
 
