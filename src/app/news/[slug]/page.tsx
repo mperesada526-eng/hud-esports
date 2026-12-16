@@ -115,32 +115,71 @@ export async function generateMetadata({
 }
 
 function renderArticleContent(content: string) {
-  const blocks = content
-    .split('\n')
+  const normalized = content
+    .replace(/\r\n/g, '\n')
+    .replace(/\s*(##\s+[^.!?\n]+(?:\s+[^.!?\n]+){0,6})(?=\s+[?-?????A-Z])/g, '\n\n$1\n\n')
+    .replace(/\s+##\s+/g, '\n\n## ');
+
+  const rawBlocks = normalized
+    .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
 
-  return blocks.map((block, index) => {
+  const elements: React.ReactNode[] = [];
+
+  rawBlocks.forEach((block, index) => {
     if (block.startsWith('## ')) {
-      return (
+      const cleanHeading = block.replace(/^##\s+/, '').trim();
+      elements.push(
         <h2
-          key={index}
+          key={`h-${index}`}
           className="text-lg sm:text-xl font-extrabold text-white pt-4 pb-1"
         >
-          {block.replace(/^##\s+/, '')}
+          {cleanHeading}
         </h2>
       );
+      return;
     }
 
-    return (
+    if (block.length > 450) {
+      const sentences = block.match(/[^.!?]+[.!?]+(?:\s|$)/g);
+      if (sentences && sentences.length >= 3) {
+        const mid = Math.ceil(sentences.length / 2);
+        const firstHalf = sentences.slice(0, mid).join('').trim();
+        const secondHalf = sentences.slice(mid).join('').trim();
+        elements.push(
+          <p
+            key={`p-${index}-1`}
+            className="text-sm sm:text-base text-zinc-300 leading-relaxed"
+          >
+            {firstHalf}
+          </p>
+        );
+        if (secondHalf) {
+          elements.push(
+            <p
+              key={`p-${index}-2`}
+              className="text-sm sm:text-base text-zinc-300 leading-relaxed"
+            >
+              {secondHalf}
+            </p>
+          );
+        }
+        return;
+      }
+    }
+
+    elements.push(
       <p
-        key={index}
+        key={`p-${index}`}
         className="text-sm sm:text-base text-zinc-300 leading-relaxed"
       >
         {block}
       </p>
     );
   });
+
+  return elements;
 }
 
 export default async function ArticlePage({ params }: ArticlePageProps) {

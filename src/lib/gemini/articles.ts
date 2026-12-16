@@ -74,7 +74,7 @@ export async function generateArticlesForUpcomingMatches(
       try {
         const gameName =
           match.videogame === 'cs2' ? 'Counter-Strike 2 (CS2)' : 'Dota 2';
-        const kyivTime = formatKyivDateTime(match.scheduled_at);
+        const kyivTime = new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(match.scheduled_at));
 
         const team1RosterStr =
           match.rosters?.team1?.map((p) => p.name).join(', ') ||
