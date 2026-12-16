@@ -41,7 +41,7 @@ export function normalizeArticleMarkdown(raw: string): string {
 }
 
 export async function generateArticlesForUpcomingMatches(
-  maxArticles: number = 2
+  maxArticles: number = 3
 ): Promise<{ generated: number; errors: string[] }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
