@@ -11,6 +11,7 @@ import { TeamLogo } from '@/components/ui/TeamLogo';
 import { StreamPlayer } from '@/components/matches/StreamPlayer';
 import { MatchVoteWidget } from '@/components/matches/MatchVoteWidget';
 import { MatchH2HBlock, H2HMatchItem } from '@/components/matches/MatchH2HBlock';
+import { MatchCountdownAndReminder } from '@/components/matches/MatchCountdownAndReminder';
 import { ShareButtons } from '@/components/ui/ShareButtons';
 import { AdBanner } from '@/components/ads/AdBanner';
 
@@ -31,8 +32,12 @@ async function getMatchH2HAndForm(match: MatchRecord): Promise<{
   h2hMatches: H2HMatchItem[];
   team1Form: H2HMatchItem[];
   team2Form: H2HMatchItem[];
+  team1Winrate: number;
+  team2Winrate: number;
+  team1SampleSize: number;
+  team2SampleSize: number;
 }> {
-  if (match.videogame === 'fortnite') return { h2hMatches: [], team1Form: [], team2Form: [] };
+  if (match.videogame === 'fortnite') return { h2hMatches: [], team1Form: [], team2Form: [], team1Winrate: 50, team2Winrate: 50, team1SampleSize: 0, team2SampleSize: 0 };
   const supabase = createSupabaseServerClient();
   const t1 = match.team1_name.replace(/,/g, '');
   const t2 = match.team2_name.replace(/,/g, '');
@@ -111,7 +116,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
   const match = await getMatchBySlug(slug);
   if (!match) notFound();
 
-  const { h2hMatches, team1Form, team2Form } = await getMatchH2HAndForm(match);
+  const { h2hMatches, team1Form, team2Form, team1Winrate, team2Winrate, team1SampleSize, team2SampleSize } = await getMatchH2HAndForm(match);
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://hud.com.ua';
   const isLive = match.status === 'running';
   const isFinished = match.status === 'finished';
@@ -230,6 +235,13 @@ export default async function MatchPage({ params }: MatchPageProps) {
         <h1 className="text-center text-base sm:text-lg font-bold text-zinc-300 pt-4 border-t border-zinc-800/80">
           {isFortnite ? `${match.team1_name}: дивитись онлайн (Fortnite)` : `${match.team1_name} — ${match.team2_name}: дивитись онлайн, розклад та статистика матчу (${isCs2 ? 'CS2' : 'Dota 2'})`}
         </h1>
+        <MatchCountdownAndReminder
+          matchId={match.id}
+          team1Name={match.team1_name}
+          team2Name={match.team2_name}
+          scheduledAt={match.scheduled_at}
+          status={match.status}
+        />
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
