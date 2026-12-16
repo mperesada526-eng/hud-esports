@@ -37,19 +37,78 @@ async function getMatchH2HAndForm(match: MatchRecord): Promise<{
   team1SampleSize: number;
   team2SampleSize: number;
 }> {
-  if (match.videogame === 'fortnite') return { h2hMatches: [], team1Form: [], team2Form: [], team1Winrate: 50, team2Winrate: 50, team1SampleSize: 0, team2SampleSize: 0 };
+  if (match.videogame === 'fortnite') {
+    return {
+      h2hMatches: [],
+      team1Form: [],
+      team2Form: [],
+      team1Winrate: 50,
+      team2Winrate: 50,
+      team1SampleSize: 0,
+      team2SampleSize: 0,
+    };
+  }
+
   const supabase = createSupabaseServerClient();
   const t1 = match.team1_name.replace(/,/g, '');
   const t2 = match.team2_name.replace(/,/g, '');
+
   const [t1Res, t2Res] = await Promise.all([
-    supabase.from('matches').select('id, slug, scheduled_at, league_name, team1_name, team1_score, team2_name, team2_score').eq('videogame', match.videogame).eq('status', 'finished').neq('id', match.id).or(`team1_name.ilike.${t1},team2_name.ilike.${t1}`).order('scheduled_at', { ascending: false }).limit(20),
-    supabase.from('matches').select('id, slug, scheduled_at, league_name, team1_name, team1_score, team2_name, team2_score').eq('videogame', match.videogame).eq('status', 'finished').neq('id', match.id).or(`team1_name.ilike.${t2},team2_name.ilike.${t2}`).order('scheduled_at', { ascending: false }).limit(20),
+    supabase
+      .from('matches')
+      .select(
+        'id, slug, scheduled_at, league_name, team1_name, team1_score, team2_name, team2_score'
+      )
+      .eq('videogame', match.videogame)
+      .eq('status', 'finished')
+      .neq('id', match.id)
+      .or(`team1_name.ilike.${t1},team2_name.ilike.${t1}`)
+      .order('scheduled_at', { ascending: false })
+      .limit(20),
+    supabase
+      .from('matches')
+      .select(
+        'id, slug, scheduled_at, league_name, team1_name, team1_score, team2_name, team2_score'
+      )
+      .eq('videogame', match.videogame)
+      .eq('status', 'finished')
+      .neq('id', match.id)
+      .or(`team1_name.ilike.${t2},team2_name.ilike.${t2}`)
+      .order('scheduled_at', { ascending: false })
+      .limit(20),
   ]);
+
   const t1All = (t1Res.data || []) as H2HMatchItem[];
   const t2All = (t2Res.data || []) as H2HMatchItem[];
+
+  const calcWinrate = (items: H2HMatchItem[], team: string) => {
+    if (items.length === 0) return 50;
+    const lower = team.toLowerCase();
+    const wins = items.filter((m) => {
+      const isT1 = m.team1_name.toLowerCase() === lower;
+      return isT1 ? m.team1_score > m.team2_score : m.team2_score > m.team1_score;
+    }).length;
+    return Math.round((wins / items.length) * 100);
+  };
+
   const lowerT2 = match.team2_name.toLowerCase();
-  const h2hMatches = t1All.filter((m) => m.team1_name.toLowerCase() === lowerT2 || m.team2_name.toLowerCase() === lowerT2).slice(0, 6);
-  return { h2hMatches, team1Form: t1All.slice(0, 5), team2Form: t2All.slice(0, 5) };
+  const h2hMatches = t1All
+    .filter(
+      (m) =>
+        m.team1_name.toLowerCase() === lowerT2 ||
+        m.team2_name.toLowerCase() === lowerT2
+    )
+    .slice(0, 6);
+
+  return {
+    h2hMatches,
+    team1Form: t1All.slice(0, 5),
+    team2Form: t2All.slice(0, 5),
+    team1Winrate: calcWinrate(t1All, match.team1_name),
+    team2Winrate: calcWinrate(t2All, match.team2_name),
+    team1SampleSize: t1All.length,
+    team2SampleSize: t2All.length,
+  };
 }
 
 export async function generateMetadata({ params }: MatchPageProps): Promise<Metadata> {
