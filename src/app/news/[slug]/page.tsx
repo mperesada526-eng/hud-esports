@@ -115,12 +115,11 @@ export async function generateMetadata({
 }
 
 function renderArticleContent(content: string) {
-  const normalized = content
+  const withBreaks = content
     .replace(/\r\n/g, '\n')
-    .replace(/\s*(##\s+[^.!?\n]+(?:\s+[^.!?\n]+){0,6})(?=\s+[?-?????A-Z])/g, '\n\n$1\n\n')
-    .replace(/\s+##\s+/g, '\n\n## ');
+    .replace(/\s*##\s+/g, '\n\n## ');
 
-  const rawBlocks = normalized
+  const rawBlocks = withBreaks
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
@@ -129,44 +128,57 @@ function renderArticleContent(content: string) {
 
   rawBlocks.forEach((block, index) => {
     if (block.startsWith('## ')) {
-      const cleanHeading = block.replace(/^##\s+/, '').trim();
+      const withoutHashes = block.replace(/^##\s+/, '').trim();
+      const knownHeadings = [
+        '????? ?????? ?? ??????? ????????',
+        '????? ?????? ?? ???????',
+        '?????? ??????????',
+        '?? ?? ???? ???????? ??????',
+        '?? ???????? ??????',
+        '??????? ?? ????',
+        '??????? ????????? ?? ??????????',
+      ];
+
+      let headingText = withoutHashes;
+      let restParagraph = '';
+
+      const matchedKnown = knownHeadings.find((kh) =>
+        withoutHashes.toLowerCase().startsWith(kh.toLowerCase())
+      );
+
+      if (matchedKnown && withoutHashes.length > matchedKnown.length + 3) {
+        headingText = withoutHashes.slice(0, matchedKnown.length).trim();
+        restParagraph = withoutHashes.slice(matchedKnown.length).trim();
+      } else if (withoutHashes.length > 65) {
+        const splitMatch = withoutHashes.match(
+          /^([?-?????A-Z][?-?????a-z0-9'?\-]+(?:\s+[?-?????a-z0-9'?\-]+){1,5})\s+([?-?????A-Z][\s\S]+)$/
+        );
+        if (splitMatch) {
+          headingText = splitMatch[1].trim();
+          restParagraph = splitMatch[2].trim();
+        }
+      }
+
       elements.push(
         <h2
           key={`h-${index}`}
           className="text-lg sm:text-xl font-extrabold text-white pt-4 pb-1"
         >
-          {cleanHeading}
+          {headingText}
         </h2>
       );
-      return;
-    }
 
-    if (block.length > 450) {
-      const sentences = block.match(/[^.!?]+[.!?]+(?:\s|$)/g);
-      if (sentences && sentences.length >= 3) {
-        const mid = Math.ceil(sentences.length / 2);
-        const firstHalf = sentences.slice(0, mid).join('').trim();
-        const secondHalf = sentences.slice(mid).join('').trim();
+      if (restParagraph) {
         elements.push(
           <p
-            key={`p-${index}-1`}
+            key={`hp-${index}`}
             className="text-sm sm:text-base text-zinc-300 leading-relaxed"
           >
-            {firstHalf}
+            {restParagraph}
           </p>
         );
-        if (secondHalf) {
-          elements.push(
-            <p
-              key={`p-${index}-2`}
-              className="text-sm sm:text-base text-zinc-300 leading-relaxed"
-            >
-              {secondHalf}
-            </p>
-          );
-        }
-        return;
       }
+      return;
     }
 
     elements.push(
