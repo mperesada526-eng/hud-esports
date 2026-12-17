@@ -71,6 +71,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="uk" className="dark">
+      <head>
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6000513464538433"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body
         className={`${inter.variable} min-h-screen flex flex-col bg-[#09090b] text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200`}
       >
