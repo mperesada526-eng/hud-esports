@@ -29,17 +29,11 @@ async function fetchDota2Roster(
     if (allDotaTeams.length === 0) return [];
     const target = teamName.trim().toLowerCase();
 
-    const matchedTeam =
-      allDotaTeams.find(
-        (t) =>
-          (t.name || '').trim().toLowerCase() === target ||
-          (t.tag || '').trim().toLowerCase() === target
-      ) ||
-      allDotaTeams.find(
-        (t) =>
-          target.length >= 4 &&
-          (t.name || '').trim().toLowerCase().includes(target)
-      );
+    const matchedTeam = allDotaTeams.find(
+      (t) =>
+        (t.name || '').trim().toLowerCase() === target ||
+        (t.tag || '').trim().toLowerCase() === target
+    );
 
     if (!matchedTeam?.team_id) return [];
 
@@ -96,8 +90,7 @@ async function fetchCs2RosterFromLiquipedia(
       const html: string = data?.parse?.text?.['*'] || '';
       if (!html) return [];
 
-      // Ищем реальную секцию <h3 id="Active">Active</h3> (после оглавления)
-      const activeIdx = html.search(/<h3[^>]*id="Active"/i);
+      const activeIdx = html.search(/<h3[^>]*id="(?:Active|Active_Squad)"/i);
       if (activeIdx === -1) return [];
 
       const searchHtml = html.slice(activeIdx, activeIdx + 25000);
@@ -108,7 +101,6 @@ async function fetchCs2RosterFromLiquipedia(
       const players: RosterPlayer[] = [];
       const seen = new Set<string>();
 
-      // Новая разметка Liquipedia: <tr class="table2&#95;&#95;row--body"> ... inline-player ...
       const rowRegex =
         /<tr[^>]*class="[^"]*table2[^"]*row--body[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi;
       let rowMatch: RegExpExecArray | null;
@@ -151,11 +143,41 @@ async function fetchCs2RosterFromLiquipedia(
       return players;
     };
 
-    const directTitle = teamName.trim().replace(/\s+/g, '_');
+    const aliases: Record<string, string> = {
+      navi: 'Natus_Vincere',
+      'natus vincere': 'Natus_Vincere',
+      'navi junior': 'NAVI_Junior',
+      'natus vincere junior': 'NAVI_Junior',
+      faze: 'FaZe_Clan',
+      'faze clan': 'FaZe_Clan',
+      g2: 'G2_Esports',
+      'g2 esports': 'G2_Esports',
+      vitality: 'Team_Vitality',
+      spirit: 'Team_Spirit',
+      mouz: 'MOUZ',
+      liquid: 'Team_Liquid',
+      astralis: 'Astralis',
+      eternal: 'Eternal_Fire',
+      'eternal fire': 'Eternal_Fire',
+      'the mongolz': 'The_MongolZ',
+      mongolz: 'The_MongolZ',
+      heroic: 'HEROIC',
+      complexity: 'Complexity_Gaming',
+      ence: 'ENCE',
+      nip: 'Ninjas_in_Pyjamas',
+      vp: 'Virtus.pro',
+      virtuspro: 'Virtus.pro',
+      'passion ua': 'Passion_UA',
+      b8: 'B8',
+      monte: 'Monte',
+    };
+
+    const directTitle =
+      aliases[teamName.trim().toLowerCase()] ||
+      teamName.trim().replace(/\s+/g, '_');
     const direct = await parsePage(directTitle);
     if (direct.length > 0) return direct;
 
-    // Fallback через opensearch Liquipedia
     const searchUrl = `https://liquipedia.net/counterstrike/api.php?action=opensearch&search=${encodeURIComponent(
       teamName.trim()
     )}&limit=1&format=json`;
@@ -277,16 +299,16 @@ export async function GET(request: NextRequest) {
       return list;
     };
 
-    for (const m of matches) {
+    for (const m of matches || []) {
       const existingRosters = (m.rosters || {}) as {
         team1?: RosterPlayer[];
         team2?: RosterPlayer[];
       };
 
-      const hasT1 =
-        Array.isArray(existingRosters.team1) && existingRosters.team1.length >= 3;
-      const hasT2 =
-        Array.isArray(existingRosters.team2) && existingRosters.team2.length >= 3;
+      const hasT1 = Array.isArray(existingRosters.team1) && existingRosters.team1.length >= 3;
+      const hasT2 = Array.isArray(existingRosters.team2) && existingRosters.team2.length >= 3;
+
+      if (hasT1 && hasT2) continue;
 
       try {
         const team1 = hasT1
