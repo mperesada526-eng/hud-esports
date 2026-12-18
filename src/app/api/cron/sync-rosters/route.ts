@@ -19,6 +19,73 @@ const UA_HEADERS = {
   Accept: 'application/json',
 };
 
+const PANDASCORE_API_KEY = process.env.PANDASCORE_API_KEY;
+
+async function fetchRosterFromPandaScore(
+  game: string,
+  teamName: string
+): Promise<RosterPlayer[]> {
+  if (!PANDASCORE_API_KEY) return [];
+  const trimmed = teamName.trim();
+  if (!trimmed || trimmed === 'TBD') return [];
+
+  try {
+    const endpoint = game === 'dota2' ? 'dota2' : 'csgo';
+    const url = `https://api.pandascore.co/${endpoint}/teams?search[name]=${encodeURIComponent(
+      trimmed
+    )}&per_page=5`;
+
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${PANDASCORE_API_KEY}`,
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4500),
+    });
+
+    if (!res.ok) return [];
+
+    const teams: Array<{
+      name?: string;
+      acronym?: string | null;
+      players?: Array<{
+        id: number;
+        name?: string;
+        first_name?: string | null;
+        last_name?: string | null;
+        nationality?: string | null;
+        role?: string | null;
+      }>;
+    }> = await res.json();
+
+    if (!Array.isArray(teams) || teams.length === 0) return [];
+
+    const lowerTarget = trimmed.toLowerCase();
+    const matched =
+      teams.find(
+        (t) =>
+          (t.name || '').trim().toLowerCase() === lowerTarget ||
+          (t.acronym || '').trim().toLowerCase() === lowerTarget
+      ) || teams[0];
+
+    const players = Array.isArray(matched?.players) ? matched.players : [];
+    return players
+      .filter((p) => Boolean(p?.name))
+      .slice(0, 6)
+      .map((p) => ({
+        id: `ps-${p.id}`,
+        name: p.name!.trim(),
+        first_name: p.first_name || null,
+        last_name: p.last_name || null,
+        nationality: p.nationality ? p.nationality.toUpperCase() : null,
+        role: p.role || null,
+      }));
+  } catch {
+    return [];
+  }
+}
+
 type OpenDotaTeam = { team_id: number; name?: string; tag?: string };
 
 async function fetchDota2Roster(
@@ -380,10 +447,14 @@ export async function GET(request: NextRequest) {
       const key = `${game}:${name.toLowerCase()}`;
       if (rosterCache.has(key)) return rosterCache.get(key)!;
 
-      const list =
+      let list =
         game === 'dota2'
           ? await fetchDota2Roster(name, allDotaTeams)
           : await fetchCs2RosterFromLiquipedia(name);
+
+      if (list.length === 0) {
+        list = await fetchRosterFromPandaScore(game, name);
+      }
 
       rosterCache.set(key, list);
       return list;

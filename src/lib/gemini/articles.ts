@@ -93,7 +93,6 @@ export async function generateArticlesForUpcomingMatches(
 
   try {
     const nowMs = Date.now();
-    // Публикуем статьи заранее: минимум за 5 часов и до 36 часов до старта матча
     const minStartIso = new Date(nowMs + 5 * 60 * 60 * 1000).toISOString();
     const maxStartIso = new Date(nowMs + 36 * 60 * 60 * 1000).toISOString();
 
@@ -155,7 +154,6 @@ export async function generateArticlesForUpcomingMatches(
         const t1Rows = t1Res.data || [];
         const t2Rows = t2Res.data || [];
 
-        // Если для любой из команд недостаточно статистики (< 3 завершённых матчей) — статью не создаём
         if (t1Rows.length < 3 || t2Rows.length < 3) {
           continue;
         }
@@ -178,13 +176,22 @@ export async function generateArticlesForUpcomingMatches(
         const r1 = Array.isArray(match.rosters?.team1) ? match.rosters!.team1! : [];
         const r2 = Array.isArray(match.rosters?.team2) ? match.rosters!.team2! : [];
 
-        // Строго пропускаем матч, если хотя бы у одной команды ещё нет состава (< 3 игроков)
-        if (r1.length < 3 || r2.length < 3) {
-          continue;
+        const hasR1 = r1.length >= 3;
+        const hasR2 = r2.length >= 3;
+
+        const rosterPromptLines: string[] = [];
+        if (hasR1) {
+          rosterPromptLines.push(`- Склад ${match.team1_name}: ${r1.map((p) => p.name).join(', ')}`);
+        }
+        if (hasR2) {
+          rosterPromptLines.push(`- Склад ${match.team2_name}: ${r2.map((p) => p.name).join(', ')}`);
         }
 
-        const team1RosterStr = r1.map((p) => p.name).join(', ');
-        const team2RosterStr = r2.map((p) => p.name).join(', ');
+        const rosterSectionInstruction =
+          hasR1 || hasR2
+            ? `\n\n## Склади колективів\n(Згадай ТІЛЬКИ надані вище склади, не вигадуй гравців)`
+            : '';
+
         const gameLabel = match.videogame === 'cs2' ? 'CS2' : 'Dota 2';
         const kyivTime = formatKyivDateTime(match.scheduled_at);
 
@@ -198,14 +205,13 @@ export async function generateArticlesForUpcomingMatches(
 - Початок: ${kyivTime} за київським часом
 - Команда 1: ${match.team1_name} — ${t1Stats}
 - Команда 2: ${match.team2_name} — ${t2Stats}
-- Склад ${match.team1_name}: ${team1RosterStr}
-- Склад ${match.team2_name}: ${team2RosterStr}
+${rosterPromptLines.join('\n')}
 
 Поверни JSON:
 {
   "title": "Яскравий SEO-заголовок до 85 символів",
   "excerpt": "Короткий лід 1-2 речення з реальними цифрами",
-  "content": "Текст у markdown з розділами:\n\n## Факти та поточна форма\n...\n\n## Склади колективів\n...\n\n## Де та коли дивитись онлайн\n..."
+  "content": "Текст у markdown з розділами:\n\n## Факти та поточна форма\n...${rosterSectionInstruction}\n\n## Де та коли дивитись онлайн\n..."
 }`;
 
         const aiResult = await callGemini(prompt);
