@@ -96,33 +96,48 @@ async function fetchCs2RosterFromLiquipedia(
       const html: string = data?.parse?.text?.['*'] || '';
       if (!html) return [];
 
-      const activeIdx = html.search(/id="Active"|id="Player_Roster"|Active Squad/i);
-      const searchHtml = activeIdx !== -1 ? html.slice(activeIdx, activeIdx + 45000) : html;
+      // Ищем реальную секцию <h3 id="Active">Active</h3> (после оглавления)
+      const activeIdx = html.search(/<h3[^>]*id="Active"/i);
+      if (activeIdx === -1) return [];
 
+      const searchHtml = html.slice(activeIdx, activeIdx + 25000);
+      const tableMatch = searchHtml.match(/<table[\s\S]*?<\/table>/i);
+      if (!tableMatch) return [];
+
+      const tableHtml = tableMatch[0];
       const players: RosterPlayer[] = [];
       const seen = new Set<string>();
 
+      // Новая разметка Liquipedia: <tr class="table2&#95;&#95;row--body"> ... inline-player ...
       const rowRegex =
-        /<tr[^>]*class="[^"]*Player[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi;
+        /<tr[^>]*class="[^"]*table2[^"]*row--body[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi;
       let rowMatch: RegExpExecArray | null;
 
-      while ((rowMatch = rowRegex.exec(searchHtml)) !== null && players.length < 6) {
+      while ((rowMatch = rowRegex.exec(tableHtml)) !== null && players.length < 6) {
         const rowHtml = rowMatch[1];
-        const idMatch =
-          rowHtml.match(/class="[^"]*ID[^"]*"[\s\S]*?<a[^>]*>([^<]+)<\/a>/i) ||
-          rowHtml.match(/<a[^>]+title="[^"]+"[^>]*>([^<]{2,20})<\/a>/i);
+        const idMatch = rowHtml.match(
+          /class="inline-player"[\s\S]*?<a[^>]*>([^<]+)<\/a>/i
+        );
         const nick = idMatch?.[1]?.trim();
         if (!nick || seen.has(nick.toLowerCase())) continue;
         seen.add(nick.toLowerCase());
 
-        const flagMatch = rowHtml.match(/<span class="flag"[^>]*title="([^"]+)"/i);
+        const flagMatch = rowHtml.match(
+          /class="flag"[^>]*>[\s\S]*?(?:alt|title)="([^"]+)"/i
+        );
         const country = flagMatch?.[1]?.trim() || null;
+
+        const tds = rowHtml.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+        const fullNameRaw = tds[1]
+          ? tds[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+          : '';
+        const nameParts = fullNameRaw ? fullNameRaw.split(' ') : [];
 
         players.push({
           id: `lp-${nick.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
           name: nick,
-          first_name: null,
-          last_name: null,
+          first_name: nameParts[0] || null,
+          last_name: nameParts.slice(1).join(' ') || null,
           nationality:
             country === 'Ukraine'
               ? 'UA'
@@ -140,6 +155,7 @@ async function fetchCs2RosterFromLiquipedia(
     const direct = await parsePage(directTitle);
     if (direct.length > 0) return direct;
 
+    // Fallback через opensearch Liquipedia
     const searchUrl = `https://liquipedia.net/counterstrike/api.php?action=opensearch&search=${encodeURIComponent(
       teamName.trim()
     )}&limit=1&format=json`;
