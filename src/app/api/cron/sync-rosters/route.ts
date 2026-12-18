@@ -75,7 +75,7 @@ async function fetchCs2RosterFromLiquipedia(
 ): Promise<RosterPlayer[]> {
   try {
     const parsePage = async (wikiTitle: string): Promise<RosterPlayer[]> => {
-      const url = `https://liquipedia.net/counterstrike/api.php?action=parse&page=${encodeURIComponent(
+      const url = `https://liquipedia.net/counterstrike/api.php?action=parse&redirects=1&page=${encodeURIComponent(
         wikiTitle
       )}&prop=text&format=json`;
 
