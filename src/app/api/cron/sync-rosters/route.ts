@@ -90,7 +90,7 @@ async function fetchCs2RosterFromLiquipedia(
       const html: string = data?.parse?.text?.['*'] || '';
       if (!html) return [];
 
-      const activeIdx = html.search(/<h3[^>]*id="(?:Active|Active_Squad)"/i);
+      const activeIdx = html.search(/<h[23][^>]*id="(?:Active|Active_Squad|Active_Roster)"/i);
       if (activeIdx === -1) return [];
 
       const searchHtml = html.slice(activeIdx, activeIdx + 25000);
