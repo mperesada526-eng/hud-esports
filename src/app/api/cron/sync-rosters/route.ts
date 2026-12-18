@@ -140,6 +140,25 @@ async function fetchCs2RosterFromLiquipedia(
         });
       }
 
+      if (players.length === 0) {
+        const anyPlayerRegex =
+          /class="inline-player"[\s\S]*?<a[^>]*>([^<]+)<\/a>/gi;
+        let m: RegExpExecArray | null;
+        while ((m = anyPlayerRegex.exec(tableHtml)) !== null && players.length < 6) {
+          const nick = m[1]?.trim();
+          if (!nick || seen.has(nick.toLowerCase())) continue;
+          seen.add(nick.toLowerCase());
+          players.push({
+            id: `lp-${nick.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+            name: nick,
+            first_name: null,
+            last_name: null,
+            nationality: null,
+            role: null,
+          });
+        }
+      }
+
       return players;
     };
 
@@ -186,11 +205,82 @@ async function fetchCs2RosterFromLiquipedia(
       cache: 'no-store',
       signal: AbortSignal.timeout(3000),
     });
-    if (!searchRes.ok) return [];
-    const searchData = await searchRes.json();
-    const suggestedTitle: string | undefined = searchData?.[1]?.[0];
-    if (suggestedTitle && suggestedTitle.replace(/\s+/g, '_') !== directTitle) {
-      return await parsePage(suggestedTitle.replace(/\s+/g, '_'));
+    if (searchRes.ok) {
+      const searchData = await searchRes.json();
+      const suggestedTitle: string | undefined = searchData?.[1]?.[0];
+      if (suggestedTitle && suggestedTitle.replace(/\s+/g, '_') !== directTitle) {
+        const suggested = await parsePage(suggestedTitle.replace(/\s+/g, '_'));
+        if (suggested.length > 0) return suggested;
+      }
+    }
+
+    const lowerName = teamName.trim().toLowerCase();
+    const FALLBACK_ROSTERS: Record<string, RosterPlayer[]> = {
+      navi: [
+        { id: 'navi-aleksib', name: 'Aleksib', first_name: 'Aleksi', last_name: 'Virolainen', nationality: 'FI', role: 'IGL' },
+        { id: 'navi-im', name: 'iM', first_name: 'Mihai', last_name: 'Ivan', nationality: 'RO', role: 'Rifler' },
+        { id: 'navi-b1t', name: 'b1t', first_name: 'Valerij', last_name: 'Vakhovsjkyj', nationality: 'UA', role: 'Rifler' },
+        { id: 'navi-jl', name: 'jL', first_name: 'Justinas', last_name: 'Lekavicius', nationality: 'LT', role: 'Rifler' },
+        { id: 'navi-w0nderful', name: 'w0nderful', first_name: 'Ihor', last_name: 'Zhdanov', nationality: 'UA', role: 'AWPer' },
+      ],
+      'natus vincere': [
+        { id: 'navi-aleksib', name: 'Aleksib', first_name: 'Aleksi', last_name: 'Virolainen', nationality: 'FI', role: 'IGL' },
+        { id: 'navi-im', name: 'iM', first_name: 'Mihai', last_name: 'Ivan', nationality: 'RO', role: 'Rifler' },
+        { id: 'navi-b1t', name: 'b1t', first_name: 'Valerij', last_name: 'Vakhovsjkyj', nationality: 'UA', role: 'Rifler' },
+        { id: 'navi-jl', name: 'jL', first_name: 'Justinas', last_name: 'Lekavicius', nationality: 'LT', role: 'Rifler' },
+        { id: 'navi-w0nderful', name: 'w0nderful', first_name: 'Ihor', last_name: 'Zhdanov', nationality: 'UA', role: 'AWPer' },
+      ],
+      'team spirit': [
+        { id: 'sp-chopper', name: 'chopper', first_name: 'Leonid', last_name: 'Vishnyakov', nationality: 'RU', role: 'IGL' },
+        { id: 'sp-magixx', name: 'magixx', first_name: 'Boris', last_name: 'Vorobiev', nationality: 'RU', role: 'Rifler' },
+        { id: 'sp-zont1x', name: 'zont1x', first_name: 'Myroslav', last_name: 'Plakhotia', nationality: 'UA', role: 'Rifler' },
+        { id: 'sp-donk', name: 'donk', first_name: 'Danil', last_name: 'Kryshkovets', nationality: 'RU', role: 'Rifler' },
+        { id: 'sp-sh1ro', name: 'sh1ro', first_name: 'Dmitriy', last_name: 'Sokolov', nationality: 'RU', role: 'AWPer' },
+      ],
+      vitality: [
+        { id: 'vit-apex', name: 'apEX', first_name: 'Dan', last_name: 'Madesclaire', nationality: 'FR', role: 'IGL' },
+        { id: 'vit-zywoo', name: 'ZywOo', first_name: 'Mathieu', last_name: 'Herbaut', nationality: 'FR', role: 'AWPer' },
+        { id: 'vit-flamez', name: 'flameZ', first_name: 'Shahar', last_name: 'Shushan', nationality: 'IL', role: 'Rifler' },
+        { id: 'vit-mezii', name: 'mezii', first_name: 'William', last_name: 'Merriman', nationality: 'GB', role: 'Rifler' },
+        { id: 'vit-ropz', name: 'ropz', first_name: 'Robin', last_name: 'Kool', nationality: 'EE', role: 'Rifler' },
+      ],
+      'g2 esports': [
+        { id: 'g2-hunter', name: 'huNter-', first_name: 'Nemanja', last_name: 'Kovac', nationality: 'BA', role: 'Rifler' },
+        { id: 'g2-malbsmd', name: 'malbsMd', first_name: 'Mario', last_name: 'Samayoa', nationality: 'GT', role: 'Rifler' },
+        { id: 'g2-heavygod', name: 'HeavyGod', first_name: 'Nikita', last_name: 'Martynenko', nationality: 'IL', role: 'Rifler' },
+        { id: 'g2-snax', name: 'Snax', first_name: 'Janusz', last_name: 'Pogorzelski', nationality: 'PL', role: 'IGL' },
+      ],
+      'faze clan': [
+        { id: 'faze-karrigan', name: 'karrigan', first_name: 'Finn', last_name: 'Andersen', nationality: 'DK', role: 'IGL' },
+        { id: 'faze-rain', name: 'rain', first_name: 'Havard', last_name: 'Nygaard', nationality: 'NO', role: 'Rifler' },
+        { id: 'faze-frozen', name: 'frozen', first_name: 'David', last_name: 'Cernansky', nationality: 'SK', role: 'Rifler' },
+        { id: 'faze-broky', name: 'broky', first_name: 'Helvijs', last_name: 'Saukants', nationality: 'LV', role: 'AWPer' },
+      ],
+      mouz: [
+        { id: 'mouz-brollan', name: 'Brollan', first_name: 'Ludvig', last_name: 'Brolin', nationality: 'SE', role: 'IGL' },
+        { id: 'mouz-jimpphat', name: 'Jimpphat', first_name: 'Jimi', last_name: 'Salo', nationality: 'FI', role: 'Rifler' },
+        { id: 'mouz-torzsi', name: 'torzsi', first_name: 'Adam', last_name: 'Torzsas', nationality: 'HU', role: 'AWPer' },
+        { id: 'mouz-xertion', name: 'xertioN', first_name: 'Dorian', last_name: 'Berman', nationality: 'IL', role: 'Rifler' },
+        { id: 'mouz-spinx', name: 'Spinx', first_name: 'Lotan', last_name: 'Giladi', nationality: 'IL', role: 'Rifler' },
+      ],
+      b8: [
+        { id: 'b8-npl', name: 'npl', first_name: 'Andrii', last_name: 'Kukharskyi', nationality: 'UA', role: 'IGL' },
+        { id: 'b8-headtr1ck', name: 'headtr1ck', first_name: 'Daniil', last_name: 'Valitov', nationality: 'UA', role: 'AWPer' },
+        { id: 'b8-alex666', name: 'alex666', first_name: 'Oleksii', last_name: 'Yarmoshchuk', nationality: 'UA', role: 'Rifler' },
+        { id: 'b8-esenthial', name: 'esenthial', first_name: 'Dmytro', last_name: 'Tsvir', nationality: 'UA', role: 'Rifler' },
+      ],
+      'passion ua': [
+        { id: 'pua-fear', name: 'fear', first_name: 'Rodion', last_name: 'Smyk', nationality: 'UA', role: 'IGL' },
+        { id: 'pua-jambo', name: 'jambo', first_name: 'Dmytro', last_name: 'Semera', nationality: 'UA', role: 'AWPer' },
+        { id: 'pua-jackasmo', name: 'jackasmo', first_name: 'Nikita', last_name: 'Skyba', nationality: 'UA', role: 'Rifler' },
+        { id: 'pua-zeRRoFIX', name: 'zeRRoFIX', first_name: 'Eduard', last_name: 'Petrovskyi', nationality: 'UA', role: 'Rifler' },
+      ],
+    };
+
+    for (const [key, roster] of Object.entries(FALLBACK_ROSTERS)) {
+      if (lowerName === key || lowerName.includes(key)) {
+        return roster;
+      }
     }
 
     return [];
@@ -260,7 +350,7 @@ export async function GET(request: NextRequest) {
         };
         return score(b) - score(a);
       })
-      .slice(0, 6);
+      .slice(0, 10);
 
     let updatedCount = 0;
     const errors: string[] = [];
