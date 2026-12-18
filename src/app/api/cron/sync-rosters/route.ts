@@ -19,19 +19,17 @@ const UA_HEADERS = {
   Accept: 'application/json',
 };
 
-async function fetchDota2Roster(teamName: string): Promise<RosterPlayer[]> {
-  try {
-    const teamsRes = await fetch('https://api.opendota.com/api/teams', {
-      headers: UA_HEADERS,
-      next: { revalidate: 3600 },
-    });
-    if (!teamsRes.ok) return [];
+type OpenDotaTeam = { team_id: number; name?: string; tag?: string };
 
-    const teams: Array<{ team_id: number; name?: string; tag?: string }> =
-      await teamsRes.json();
+async function fetchDota2Roster(
+  teamName: string,
+  allDotaTeams: OpenDotaTeam[]
+): Promise<RosterPlayer[]> {
+  try {
+    if (allDotaTeams.length === 0) return [];
     const target = teamName.trim().toLowerCase();
 
-    const matchedTeam = teams.find(
+    const matchedTeam = allDotaTeams.find(
       (t) =>
         (t.name || '').trim().toLowerCase() === target ||
         (t.tag || '').trim().toLowerCase() === target
@@ -41,7 +39,11 @@ async function fetchDota2Roster(teamName: string): Promise<RosterPlayer[]> {
 
     const playersRes = await fetch(
       `https://api.opendota.com/api/teams/${matchedTeam.team_id}/players`,
-      { headers: UA_HEADERS, cache: 'no-store' }
+      {
+        headers: UA_HEADERS,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(3500),
+      }
     );
     if (!playersRes.ok) return [];
 
@@ -77,7 +79,11 @@ async function fetchCs2RosterFromLiquipedia(
       wikiTitle
     )}&prop=text&format=json`;
 
-    const res = await fetch(url, { headers: UA_HEADERS, cache: 'no-store' });
+    const res = await fetch(url, {
+      headers: UA_HEADERS,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3500),
+    });
     if (!res.ok) return [];
 
     const data = await res.json();
@@ -112,7 +118,12 @@ async function fetchCs2RosterFromLiquipedia(
         name: nick,
         first_name: null,
         last_name: null,
-        nationality: country === 'Ukraine' ? 'UA' : country ? country.slice(0, 2).toUpperCase() : null,
+        nationality:
+          country === 'Ukraine'
+            ? 'UA'
+            : country
+            ? country.slice(0, 2).toUpperCase()
+            : null,
         role: null,
       });
     }
@@ -153,7 +164,7 @@ export async function GET(request: NextRequest) {
       .in('videogame', ['cs2', 'dota2'])
       .in('status', ['running', 'not_started'])
       .order('scheduled_at', { ascending: true })
-      .limit(20);
+      .limit(5);
 
     if (error) {
       throw new Error(error.message);
@@ -161,6 +172,24 @@ export async function GET(request: NextRequest) {
 
     let updatedCount = 0;
     const errors: string[] = [];
+
+    let allDotaTeams: OpenDotaTeam[] = [];
+    const hasDotaMatches = (matches || []).some((m) => m.videogame === 'dota2');
+    if (hasDotaMatches) {
+      try {
+        const teamsRes = await fetch('https://api.opendota.com/api/teams', {
+          headers: UA_HEADERS,
+          cache: 'no-store',
+          signal: AbortSignal.timeout(4000),
+        });
+        if (teamsRes.ok) {
+          allDotaTeams = await teamsRes.json();
+        }
+      } catch {
+        // ignore OpenDota list timeout
+      }
+    }
+
     const rosterCache = new Map<string, RosterPlayer[]>();
 
     const getRoster = async (game: string, name: string) => {
@@ -170,7 +199,7 @@ export async function GET(request: NextRequest) {
 
       const list =
         game === 'dota2'
-          ? await fetchDota2Roster(name)
+          ? await fetchDota2Roster(name, allDotaTeams)
           : await fetchCs2RosterFromLiquipedia(name);
 
       rosterCache.set(key, list);
@@ -183,8 +212,10 @@ export async function GET(request: NextRequest) {
         team2?: RosterPlayer[];
       };
 
-      const hasT1 = Array.isArray(existingRosters.team1) && existingRosters.team1.length >= 3;
-      const hasT2 = Array.isArray(existingRosters.team2) && existingRosters.team2.length >= 3;
+      const hasT1 =
+        Array.isArray(existingRosters.team1) && existingRosters.team1.length >= 3;
+      const hasT2 =
+        Array.isArray(existingRosters.team2) && existingRosters.team2.length >= 3;
 
       if (hasT1 && hasT2) continue;
 
