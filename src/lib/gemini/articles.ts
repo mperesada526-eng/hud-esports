@@ -1,148 +1,144 @@
-import { GoogleGenAI, Type } from '@google/genai';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { MatchRecord } from '@/types/database';
+import { slugify } from '@/lib/utils/slug';
 import { formatKyivDateTime } from '@/lib/utils/date';
 
-interface GeneratedArticlePayload {
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_MODEL = 'gemini-2.5-flash';
+
+export function normalizeArticleMarkdown(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\s*#{2,3}\s*/g, '\n\n## ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function isImportantMatch(m: MatchRecord): boolean {
+  if (m.has_ukrainian_team) return true;
+  const league = (m.league_name || '').toLowerCase();
+  const serie = (m.serie_name || '').toLowerCase();
+  const combined = `${league} ${serie}`;
+  const importantKeywords = [
+    'major',
+    'iem',
+    'blast',
+    'esl',
+    'pgl',
+    'dreamleague',
+    'the international',
+    'riyadh',
+    'epl',
+    'playoff',
+    'final',
+    'masters',
+    'championship',
+    'navi',
+    'monte',
+    'b8',
+    'passion',
+  ];
+  return importantKeywords.some((kw) => combined.includes(kw));
+}
+
+async function callGemini(prompt: string): Promise<{
   title: string;
   excerpt: string;
   content: string;
-}
+} | null> {
+  if (!GEMINI_API_KEY) return null;
 
-const KNOWN_ARTICLE_HEADINGS = [
-  '\u0424\u043e\u0440\u043c\u0430 \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u0456\u043d\u0442\u0440\u0438\u0433\u0430 \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0456',
-  '\u0424\u043e\u0440\u043c\u0430 \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u0456\u043d\u0442\u0440\u0438\u0433\u0430',
-  '\u0421\u043a\u043b\u0430\u0434\u0438 \u043a\u043e\u043b\u0435\u043a\u0442\u0438\u0432\u0456\u0432',
-  '\u0414\u0435 \u0442\u0430 \u043a\u043e\u043b\u0438 \u0434\u0438\u0432\u0438\u0442\u0438\u0441\u044c \u043e\u043d\u043b\u0430\u0439\u043d',
-  '\u0414\u0435 \u0434\u0438\u0432\u0438\u0442\u0438\u0441\u044c \u043e\u043d\u043b\u0430\u0439\u043d',
-  '\u041f\u0440\u043e\u0433\u043d\u043e\u0437 \u043d\u0430 \u043c\u0430\u0442\u0447',
-  '\u0406\u0441\u0442\u043e\u0440\u0456\u044f \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0435\u0439 \u0442\u0430 \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0430',
-];
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
 
-/**
- * Гарантированно разбивает склеенные "## Заголовок Текст..." на чистые H2-строки и абзацы (ASCII-safe)
- */
-export function normalizeArticleMarkdown(raw: string): string {
-  let text = raw
-    .replace(/\r\n/g, '\n')
-    .replace(/\s*#{2,3}\s*/g, '\n\n## ');
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: 'application/json',
+      },
+    }),
+  });
 
-  for (const heading of KNOWN_ARTICLE_HEADINGS) {
-    const needle = `## ${heading} `;
-    let pos = 0;
-    while ((pos = text.indexOf(needle, pos)) !== -1) {
-      const insertAt = pos + `## ${heading}`.length;
-      text = text.slice(0, insertAt) + '\n\n' + text.slice(insertAt).replace(/^\s+/, '');
-      pos = insertAt + 2;
-    }
+  if (!res.ok) {
+    throw new Error(`Gemini API HTTP ${res.status}`);
   }
 
-  return text.replace(/\n{3,}/g, '\n\n').trim();
-}
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) return null;
 
-/**
- * Генерирует до `maxArticles` новых SEO-статей на украинском языке для предстоящих матчей
- */
-export async function generateArticlesForUpcomingMatches(
-  maxArticles: number = 2
-): Promise<{ generated: number; errors: string[] }> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return {
-      generated: 0,
-      errors: ['GEMINI_API_KEY не налаштовано у змінних оточення'],
-    };
-  }
+  const parsed = JSON.parse(text);
+  if (!parsed?.title || !parsed?.excerpt || !parsed?.content) return null;
 
-  const supabase = createSupabaseAdminClient();
-  const ai = new GoogleGenAI({ apiKey });
-
-  const resultStats = {
-    generated: 0,
-    errors: [] as string[],
+  return {
+    title: String(parsed.title).trim(),
+    excerpt: String(parsed.excerpt).trim(),
+    content: normalizeArticleMarkdown(String(parsed.content)),
   };
+}
+
+export async function generateArticlesForUpcomingMatches(
+  limitCount = 4
+): Promise<{ generated: number; errors: string[] }> {
+  const supabase = createSupabaseAdminClient();
+  const errors: string[] = [];
+  let generated = 0;
+
+  if (!GEMINI_API_KEY) {
+    return { generated: 0, errors: ['GEMINI_API_KEY не налаштовано'] };
+  }
 
   try {
-    // 1. Получаем ID матчей, для которых статьи уже сгенерированы
-    const { data: existingArticles } = await supabase
-      .from('articles')
-      .select('match_id')
-      .not('match_id', 'is', null);
+    const nowMs = Date.now();
+    // Публикуем статьи заранее: минимум за 5 часов и до 36 часов до старта матча
+    const minStartIso = new Date(nowMs + 5 * 60 * 60 * 1000).toISOString();
+    const maxStartIso = new Date(nowMs + 36 * 60 * 60 * 1000).toISOString();
 
-    const existingMatchIds = new Set(
-      (existingArticles || []).map((a) => a.match_id)
-    );
-
-    // 2. Ищем предстоящие ВАЖНЫЕ матчи (украинские команды или крупные турниры)
     const { data: upcomingMatches, error: matchesError } = await supabase
       .from('matches')
       .select('*')
       .eq('status', 'not_started')
-      .neq('team1_name', 'TBD')
-      .neq('team2_name', 'TBD')
       .neq('videogame', 'fortnite')
-      .gte('scheduled_at', new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString()).toISOString())
-      .order('has_ukrainian_team', { ascending: false })
+      .gte('scheduled_at', minStartIso)
+      .lte('scheduled_at', maxStartIso)
       .order('scheduled_at', { ascending: true })
-      .limit(40);
+      .limit(50);
 
-    if (matchesError || !upcomingMatches) {
-      return {
-        generated: 0,
-        errors: [
-          matchesError?.message || 'Не вдалося отримати список матчів для статей',
-        ],
-      };
+    if (matchesError || !upcomingMatches || upcomingMatches.length === 0) {
+      return { generated: 0, errors: matchesError ? [matchesError.message] : [] };
     }
 
-    const majorLeagueKeywords = [
-      'major',
-      'iem',
-      'blast',
-      'esl',
-      'pgl',
-      'dreamleague',
-      'international',
-      'ewc',
-      'masters',
-      'playoff',
-      'final',
-    ];
+    const matchIds = upcomingMatches.map((m) => m.id);
+    const { data: existingArticles } = await supabase
+      .from('articles')
+      .select('match_id')
+      .in('match_id', matchIds);
 
-    const candidates = (upcomingMatches as MatchRecord[])
-      .filter((m) => {
-        if (existingMatchIds.has(m.id)) return false;
+    const existingMatchIds = new Set(
+      (existingArticles || []).map((a) => a.match_id).filter(Boolean)
+    );
 
-        // Строгий фильтр полноты: у ОБЕИХ команд должны быть реальные составы (минимум по 3 игрока)
-        const r1 = Array.isArray(m.rosters?.team1) ? m.rosters.team1 : [];
-        const r2 = Array.isArray(m.rosters?.team2) ? m.rosters.team2 : [];
-        if (r1.length < 3 || r2.length < 3) return false;
-        const leagueLower = `${m.league_name || ''} ${m.serie_name || ''}`.toLowerCase();
-        const isMajor = majorLeagueKeywords.some((kw) => leagueLower.includes(kw));
-        return m.has_ukrainian_team || isMajor;
-      })
-      .slice(0, maxArticles);
+    const candidates = (upcomingMatches as MatchRecord[]).filter((m) => {
+      if (existingMatchIds.has(m.id)) return false;
 
-    const candidateModels = [
-      'gemini-3.5-flash-lite',
-      'gemini-3-flash-preview',
-    ];
+      // Строгий фильтр полноты: у ОБЕИХ команд должны быть реальные составы (минимум по 3 игрока)
+      const r1 = Array.isArray(m.rosters?.team1) ? m.rosters.team1 : [];
+      const r2 = Array.isArray(m.rosters?.team2) ? m.rosters.team2 : [];
+      if (r1.length < 3 || r2.length < 3) return false;
+
+      return isImportantMatch(m);
+    });
 
     for (const match of candidates) {
-      try {
-        const gameName =
-          match.videogame === 'cs2' ? 'Counter-Strike 2 (CS2)' : 'Dota 2';
-        const kyivTime = new Intl.DateTimeFormat('uk-UA', {
-          timeZone: 'Europe/Kyiv',
-          day: 'numeric',
-          month: 'long',
-          hour: '2-digit',
-          minute: '2-digit',
-        }).format(new Date(match.scheduled_at));
+      if (generated >= limitCount) break;
 
-        // Подтягиваем реальные завершённые матчи для Data-Driven фактов
+      try {
         const t1Clean = match.team1_name.replace(/,/g, '');
         const t2Clean = match.team2_name.replace(/,/g, '');
+
         const [t1Res, t2Res] = await Promise.all([
           supabase
             .from('matches')
@@ -162,8 +158,15 @@ export async function generateArticlesForUpcomingMatches(
             .limit(10),
         ]);
 
-        const calcForm = (rows: any[] | null, team: string) => {
-          if (!rows || rows.length === 0) return 'немає свіжих даних у базі';
+        const t1Rows = t1Res.data || [];
+        const t2Rows = t2Res.data || [];
+
+        // Если для любой из команд недостаточно статистики (< 3 завершённых матчей) — статью не создаём
+        if (t1Rows.length < 3 || t2Rows.length < 3) {
+          continue;
+        }
+
+        const calcForm = (rows: any[], team: string) => {
           const lower = team.toLowerCase();
           let wins = 0;
           for (const r of rows) {
@@ -176,114 +179,63 @@ export async function generateArticlesForUpcomingMatches(
           return `${wins} перемог у ${rows.length} останніх матчах (вінрейт ${wr}%)`;
         };
 
-        const t1Stats = calcForm(t1Res.data, match.team1_name);
-        const t2Stats = calcForm(t2Res.data, match.team2_name);
+        const t1Stats = calcForm(t1Rows, match.team1_name);
+        const t2Stats = calcForm(t2Rows, match.team2_name);
+        const team1RosterStr = match.rosters!.team1!.map((p) => p.name).join(', ');
+        const team2RosterStr = match.rosters!.team2!.map((p) => p.name).join(', ');
+        const gameLabel = match.videogame === 'cs2' ? 'CS2' : 'Dota 2';
+        const kyivTime = formatKyivDateTime(match.scheduled_at);
 
-        const team1RosterStr =
-          match.rosters?.team1?.map((p) => p.name).join(', ') ||
-          'основний склад уточнюється';
-        const team2RosterStr =
-          match.rosters?.team2?.map((p) => p.name).join(', ') ||
-          'основний склад уточнюється';
+        const prompt = `Ти спортивний редактор українського кіберспортивного порталу HUD.UA.
+Напиши коротке, структуроване data-driven прев'ю матчу українською мовою ТІЛЬКИ на основі реальних фактів нижче. БЕЗ води та без фраз "уточнюється".
 
-        const prompt = `Ти — аналітик кіберспортивного порталу HUD.UA.
-Створи коротке DATA-DRIVEN прев'ю великого матчу українською мовою БЕЗ "води" та загальних фраз. Використовуй тільки реальні цифри нижче:
-
-- Дисципліна: ${gameName}
+Дані матчу:
+- Гра: ${gameLabel}
 - Турнір: ${match.league_name}${match.serie_name ? ` (${match.serie_name})` : ''}
-- ${match.team1_name}: ${t1Stats} | Склад: ${team1RosterStr}
-- ${match.team2_name}: ${t2Stats} | Склад: ${team2RosterStr}
 - Формат: BO${match.number_of_games}
-- Старт за Києвом: ${kyivTime}
+- Початок: ${kyivTime} за київським часом
+- Команда 1: ${match.team1_name} — ${t1Stats}. Склад: ${team1RosterStr}
+- Команда 2: ${match.team2_name} — ${t2Stats}. Склад: ${team2RosterStr}
 
-Вимоги:
-1. Пиши стисло, фактами та цифрами, грамотною українською мовою.
-2. Заголовок (title) до 85 символів, із назвами команд та турніру.
-3. excerpt — 1-2 речення з головною статистикою (до 180 символів).
-4. content — 3 структуровані блоки через \\n\\n:
-\\n\\n## Факти та поточна форма\\n\\n (порівняй реальні вінрейт та серії)
-\\n\\n## Склади колективів\\n\\n (перелічи гравців)
-\\n\\n## Де та коли дивитись онлайн\\n\\n (вкажи ${kyivTime} за Києвом)`;
+Поверни JSON:
+{
+  "title": "Яскравий SEO-заголовок до 85 символів",
+  "excerpt": "Короткий лід 1-2 речення з реальними цифрами",
+  "content": "Текст у markdown з трьома розділами:\n\n## Факти та поточна форма\n...\n\n## Склади колективів\n...\n\n## Де та коли дивитись онлайн\n..."
+}`;
 
-        let rawText: string | undefined;
-        let lastModelErr: unknown = null;
+        const aiResult = await callGemini(prompt);
+        if (!aiResult) continue;
 
-        for (const modelName of candidateModels) {
-          for (let attempt = 0; attempt < 2; attempt++) {
-            try {
-              const response = await ai.models.generateContent({
-                model: modelName,
-                contents: prompt,
-                config: {
-                  temperature: 0.7,
-                  responseMimeType: 'application/json',
-                  responseSchema: {
-                    type: Type.OBJECT,
-                    properties: {
-                      title: { type: Type.STRING },
-                      excerpt: { type: Type.STRING },
-                      content: { type: Type.STRING },
-                    },
-                    required: ['title', 'excerpt', 'content'],
-                  },
-                },
-              });
-
-              if (response.text) {
-                rawText = response.text;
-                break;
-              }
-            } catch (modelErr) {
-              lastModelErr = modelErr;
-              await new Promise((r) => setTimeout(r, 2000));
-            }
-          }
-          if (rawText) break;
-        }
-
-        if (!rawText) {
-          throw lastModelErr instanceof Error
-            ? lastModelErr
-            : new Error('Порожня відповідь від Gemini API');
-        }
-
-        const parsed = JSON.parse(rawText) as GeneratedArticlePayload;
-        const articleSlug = `anons-${match.slug}`;
+        const slug = `anons-${slugify(match.team1_name)}-vs-${slugify(
+          match.team2_name
+        )}-${String(match.id).slice(-6)}`;
 
         const { error: insertError } = await supabase.from('articles').insert({
+          slug,
           match_id: match.id,
-          slug: articleSlug,
-          title: parsed.title.trim(),
-          excerpt: parsed.excerpt.trim(),
-          content: normalizeArticleMarkdown(parsed.content),
           videogame: match.videogame,
           league_name: match.league_name,
-          team1_name: match.team1_name,
-          team1_logo: match.team1_logo,
-          team2_name: match.team2_name,
-          team2_logo: match.team2_logo,
-          is_ukrainian: match.has_ukrainian_team,
+          title: aiResult.title,
+          excerpt: aiResult.excerpt,
+          content: aiResult.content,
           published_at: new Date().toISOString(),
         });
 
-        if (insertError) {
-          resultStats.errors.push(
-            `Помилка збереження статті (${match.slug}): ${insertError.message}`
-          );
+        if (!insertError) {
+          generated++;
         } else {
-          resultStats.generated += 1;
+          errors.push(`DB insert (${match.id}): ${insertError.message}`);
         }
       } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : 'Невідома помилка генерації';
-        resultStats.errors.push(`Gemini помилка для ${match.slug}: ${msg}`);
+        errors.push(
+          `Match ${match.id}: ${err instanceof Error ? err.message : 'unknown error'}`
+        );
       }
     }
-  } catch (globalErr) {
-    const msg =
-      globalErr instanceof Error ? globalErr.message : 'Глобальна помилка';
-    resultStats.errors.push(msg);
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : 'unknown error');
   }
 
-  return resultStats;
+  return { generated, errors };
 }
