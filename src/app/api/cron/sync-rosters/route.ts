@@ -80,61 +80,84 @@ async function fetchCs2RosterFromLiquipedia(
   teamName: string
 ): Promise<RosterPlayer[]> {
   try {
-    const wikiTitle = teamName.trim().replace(/\s+/g, '_');
-    const url = `https://liquipedia.net/counterstrike/api.php?action=parse&page=${encodeURIComponent(
-      wikiTitle
-    )}&prop=text&format=json`;
+    const parsePage = async (wikiTitle: string): Promise<RosterPlayer[]> => {
+      const url = `https://liquipedia.net/counterstrike/api.php?action=parse&page=${encodeURIComponent(
+        wikiTitle
+      )}&prop=text&format=json`;
 
-    const res = await fetch(url, {
+      const res = await fetch(url, {
+        headers: UA_HEADERS,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(3500),
+      });
+      if (!res.ok) return [];
+
+      const data = await res.json();
+      const html: string = data?.parse?.text?.['*'] || '';
+      if (!html) return [];
+
+      const rosterSectionMatch = html.match(
+        /class="[^"]*roster-card[^"]*"[\s\S]*?<\/table>/i
+      );
+      if (!rosterSectionMatch) return [];
+
+      const section = rosterSectionMatch[0];
+      const players: RosterPlayer[] = [];
+      const seen = new Set<string>();
+
+      const rowRegex =
+        /<tr[^>]*class="[^"]*Player[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi;
+      let rowMatch: RegExpExecArray | null;
+
+      while ((rowMatch = rowRegex.exec(section)) !== null && players.length < 6) {
+        const rowHtml = rowMatch[1];
+        const idMatch = rowHtml.match(/class="ID"[\s\S]*?<a[^>]*>([^<]+)<\/a>/i);
+        const nick = idMatch?.[1]?.trim();
+        if (!nick || seen.has(nick.toLowerCase())) continue;
+        seen.add(nick.toLowerCase());
+
+        const flagMatch = rowHtml.match(/<span class="flag"[^>]*title="([^"]+)"/i);
+        const country = flagMatch?.[1]?.trim() || null;
+
+        players.push({
+          id: `lp-${nick.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+          name: nick,
+          first_name: null,
+          last_name: null,
+          nationality:
+            country === 'Ukraine'
+              ? 'UA'
+              : country
+              ? country.slice(0, 2).toUpperCase()
+              : null,
+          role: null,
+        });
+      }
+
+      return players;
+    };
+
+    const directTitle = teamName.trim().replace(/\s+/g, '_');
+    const direct = await parsePage(directTitle);
+    if (direct.length > 0) return direct;
+
+    // Fallback: поиск точного названия страницы через opensearch Liquipedia
+    const searchUrl = `https://liquipedia.net/counterstrike/api.php?action=opensearch&search=${encodeURIComponent(
+      teamName.trim()
+    )}&limit=1&format=json`;
+    const searchRes = await fetch(searchUrl, {
       headers: UA_HEADERS,
       cache: 'no-store',
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(2500),
     });
-    if (!res.ok) return [];
-
-    const data = await res.json();
-    const html: string = data?.parse?.text?.['*'] || '';
-    if (!html) return [];
-
-    const rosterSectionMatch = html.match(
-      /class="[^"]*roster-card[^"]*"[\s\S]*?<\/table>/i
-    );
-    if (!rosterSectionMatch) return [];
-
-    const section = rosterSectionMatch[0];
-    const players: RosterPlayer[] = [];
-    const seen = new Set<string>();
-
-    const rowRegex =
-      /<tr[^>]*class="[^"]*Player[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi;
-    let rowMatch: RegExpExecArray | null;
-
-    while ((rowMatch = rowRegex.exec(section)) !== null && players.length < 6) {
-      const rowHtml = rowMatch[1];
-      const idMatch = rowHtml.match(/class="ID"[\s\S]*?<a[^>]*>([^<]+)<\/a>/i);
-      const nick = idMatch?.[1]?.trim();
-      if (!nick || seen.has(nick.toLowerCase())) continue;
-      seen.add(nick.toLowerCase());
-
-      const flagMatch = rowHtml.match(/<span class="flag"[^>]*title="([^"]+)"/i);
-      const country = flagMatch?.[1]?.trim() || null;
-
-      players.push({
-        id: `lp-${nick.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
-        name: nick,
-        first_name: null,
-        last_name: null,
-        nationality:
-          country === 'Ukraine'
-            ? 'UA'
-            : country
-            ? country.slice(0, 2).toUpperCase()
-            : null,
-        role: null,
-      });
+    if (!searchRes.ok) return [];
+    const searchData = await searchRes.json();
+    const suggestedTitle: string | undefined = searchData?.[1]?.[0];
+    if (suggestedTitle && suggestedTitle.replace(/\s+/g, '_') !== directTitle) {
+      return await parsePage(suggestedTitle.replace(/\s+/g, '_'));
     }
 
-    return players;
+    return [];
   } catch {
     return [];
   }
@@ -166,11 +189,11 @@ export async function GET(request: NextRequest) {
 
     const { data: rawMatches, error } = await supabase
       .from('matches')
-      .select('id, slug, videogame, team1_name, team2_name, rosters')
+      .select('id, slug, videogame, league_name, has_ukrainian_team, team1_name, team2_name, rosters')
       .in('videogame', ['cs2', 'dota2'])
       .in('status', ['running', 'not_started'])
       .order('scheduled_at', { ascending: true })
-      .limit(40);
+      .limit(60);
 
     if (error) {
       throw new Error(error.message);
@@ -185,6 +208,19 @@ export async function GET(request: NextRequest) {
         const hasT1 = Array.isArray(r.team1) && r.team1.length >= 3;
         const hasT2 = Array.isArray(r.team2) && r.team2.length >= 3;
         return !hasT1 || !hasT2;
+      })
+      .sort((a, b) => {
+        const score = (m: typeof a) => {
+          let s = 0;
+          if (m.has_ukrainian_team) s += 100;
+          const league = String(m.league_name || '').toLowerCase();
+          if (/major|iem|blast|esl|pgl|dreamleague|international|riyadh|masters|epl|playoff|final/.test(league)) {
+            s += 50;
+          }
+          if (m.team1_name === 'TBD' || m.team2_name === 'TBD') s -= 30;
+          return s;
+        };
+        return score(b) - score(a);
       })
       .slice(0, 6);
 
