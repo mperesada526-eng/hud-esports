@@ -1,4 +1,4 @@
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+﻿import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { MatchRecord } from '@/types/database';
 import { slugify } from '@/lib/utils/slug';
 import { formatKyivDateTime } from '@/lib/utils/date';
@@ -123,12 +123,6 @@ export async function generateArticlesForUpcomingMatches(
 
     const candidates = (upcomingMatches as MatchRecord[]).filter((m) => {
       if (existingMatchIds.has(m.id)) return false;
-
-      // Строгий фильтр полноты: у ОБЕИХ команд должны быть реальные составы (минимум по 3 игрока)
-      const r1 = Array.isArray(m.rosters?.team1) ? m.rosters.team1 : [];
-      const r2 = Array.isArray(m.rosters?.team2) ? m.rosters.team2 : [];
-      if (r1.length < 3 || r2.length < 3) return false;
-
       return isImportantMatch(m);
     });
 
@@ -181,8 +175,16 @@ export async function generateArticlesForUpcomingMatches(
 
         const t1Stats = calcForm(t1Rows, match.team1_name);
         const t2Stats = calcForm(t2Rows, match.team2_name);
-        const team1RosterStr = match.rosters!.team1!.map((p) => p.name).join(', ');
-        const team2RosterStr = match.rosters!.team2!.map((p) => p.name).join(', ');
+        const r1 = Array.isArray(match.rosters?.team1) ? match.rosters!.team1! : [];
+        const r2 = Array.isArray(match.rosters?.team2) ? match.rosters!.team2! : [];
+
+        // Строго пропускаем матч, если хотя бы у одной команды ещё нет состава (< 3 игроков)
+        if (r1.length < 3 || r2.length < 3) {
+          continue;
+        }
+
+        const team1RosterStr = r1.map((p) => p.name).join(', ');
+        const team2RosterStr = r2.map((p) => p.name).join(', ');
         const gameLabel = match.videogame === 'cs2' ? 'CS2' : 'Dota 2';
         const kyivTime = formatKyivDateTime(match.scheduled_at);
 
@@ -194,14 +196,16 @@ export async function generateArticlesForUpcomingMatches(
 - Турнір: ${match.league_name}${match.serie_name ? ` (${match.serie_name})` : ''}
 - Формат: BO${match.number_of_games}
 - Початок: ${kyivTime} за київським часом
-- Команда 1: ${match.team1_name} — ${t1Stats}. Склад: ${team1RosterStr}
-- Команда 2: ${match.team2_name} — ${t2Stats}. Склад: ${team2RosterStr}
+- Команда 1: ${match.team1_name} — ${t1Stats}
+- Команда 2: ${match.team2_name} — ${t2Stats}
+- Склад ${match.team1_name}: ${team1RosterStr}
+- Склад ${match.team2_name}: ${team2RosterStr}
 
 Поверни JSON:
 {
   "title": "Яскравий SEO-заголовок до 85 символів",
   "excerpt": "Короткий лід 1-2 речення з реальними цифрами",
-  "content": "Текст у markdown з трьома розділами:\n\n## Факти та поточна форма\n...\n\n## Склади колективів\n...\n\n## Де та коли дивитись онлайн\n..."
+  "content": "Текст у markdown з розділами:\n\n## Факти та поточна форма\n...\n\n## Склади колективів\n...\n\n## Де та коли дивитись онлайн\n..."
 }`;
 
         const aiResult = await callGemini(prompt);
