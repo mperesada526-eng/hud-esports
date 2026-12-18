@@ -29,11 +29,17 @@ async function fetchDota2Roster(
     if (allDotaTeams.length === 0) return [];
     const target = teamName.trim().toLowerCase();
 
-    const matchedTeam = allDotaTeams.find(
-      (t) =>
-        (t.name || '').trim().toLowerCase() === target ||
-        (t.tag || '').trim().toLowerCase() === target
-    );
+    const matchedTeam =
+      allDotaTeams.find(
+        (t) =>
+          (t.name || '').trim().toLowerCase() === target ||
+          (t.tag || '').trim().toLowerCase() === target
+      ) ||
+      allDotaTeams.find(
+        (t) =>
+          target.length >= 4 &&
+          (t.name || '').trim().toLowerCase().includes(target)
+      );
 
     if (!matchedTeam?.team_id) return [];
 
@@ -158,23 +164,36 @@ export async function GET(request: NextRequest) {
     const startTime = Date.now();
     const supabase = createSupabaseAdminClient();
 
-    const { data: matches, error } = await supabase
+    const { data: rawMatches, error } = await supabase
       .from('matches')
       .select('id, slug, videogame, team1_name, team2_name, rosters')
       .in('videogame', ['cs2', 'dota2'])
       .in('status', ['running', 'not_started'])
       .order('scheduled_at', { ascending: true })
-      .limit(5);
+      .limit(40);
 
     if (error) {
       throw new Error(error.message);
     }
 
+    const matches = (rawMatches || [])
+      .filter((m) => {
+        const r = (m.rosters || {}) as {
+          team1?: RosterPlayer[];
+          team2?: RosterPlayer[];
+        };
+        const hasT1 = Array.isArray(r.team1) && r.team1.length >= 3;
+        const hasT2 = Array.isArray(r.team2) && r.team2.length >= 3;
+        return !hasT1 || !hasT2;
+      })
+      .slice(0, 6);
+
     let updatedCount = 0;
     const errors: string[] = [];
+    const details: Array<{ match: string; game: string; t1: number; t2: number }> = [];
 
     let allDotaTeams: OpenDotaTeam[] = [];
-    const hasDotaMatches = (matches || []).some((m) => m.videogame === 'dota2');
+    const hasDotaMatches = matches.some((m) => m.videogame === 'dota2');
     if (hasDotaMatches) {
       try {
         const teamsRes = await fetch('https://api.opendota.com/api/teams', {
@@ -206,7 +225,7 @@ export async function GET(request: NextRequest) {
       return list;
     };
 
-    for (const m of matches || []) {
+    for (const m of matches) {
       const existingRosters = (m.rosters || {}) as {
         team1?: RosterPlayer[];
         team2?: RosterPlayer[];
@@ -216,8 +235,6 @@ export async function GET(request: NextRequest) {
         Array.isArray(existingRosters.team1) && existingRosters.team1.length >= 3;
       const hasT2 =
         Array.isArray(existingRosters.team2) && existingRosters.team2.length >= 3;
-
-      if (hasT1 && hasT2) continue;
 
       try {
         const team1 = hasT1
@@ -243,6 +260,13 @@ export async function GET(request: NextRequest) {
             errors.push(`Update ${m.id}: ${updErr.message}`);
           }
         }
+
+        details.push({
+          match: `${m.team1_name} vs ${m.team2_name}`,
+          game: m.videogame,
+          t1: team1.length,
+          t2: team2.length,
+        });
       } catch (err) {
         errors.push(
           `Match ${m.id}: ${err instanceof Error ? err.message : 'unknown'}`
@@ -253,8 +277,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       duration_ms: Date.now() - startTime,
-      checked: matches?.length || 0,
+      checked: matches.length,
       updated: updatedCount,
+      details,
       errors,
     });
   } catch (error) {
