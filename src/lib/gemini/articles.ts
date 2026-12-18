@@ -112,6 +112,11 @@ export async function generateArticlesForUpcomingMatches(
     const candidates = (upcomingMatches as MatchRecord[])
       .filter((m) => {
         if (existingMatchIds.has(m.id)) return false;
+
+        // Строгий фильтр полноты: у ОБЕИХ команд должны быть реальные составы (минимум по 3 игрока)
+        const r1 = Array.isArray(m.rosters?.team1) ? m.rosters.team1 : [];
+        const r2 = Array.isArray(m.rosters?.team2) ? m.rosters.team2 : [];
+        if (r1.length < 3 || r2.length < 3) return false;
         const leagueLower = `${m.league_name || ''} ${m.serie_name || ''}`.toLowerCase();
         const isMajor = majorLeagueKeywords.some((kw) => leagueLower.includes(kw));
         return m.has_ukrainian_team || isMajor;
