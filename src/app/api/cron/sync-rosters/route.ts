@@ -88,7 +88,7 @@ async function fetchCs2RosterFromLiquipedia(
       const res = await fetch(url, {
         headers: UA_HEADERS,
         cache: 'no-store',
-        signal: AbortSignal.timeout(3500),
+        signal: AbortSignal.timeout(4500),
       });
       if (!res.ok) return [];
 
@@ -96,12 +96,9 @@ async function fetchCs2RosterFromLiquipedia(
       const html: string = data?.parse?.text?.['*'] || '';
       if (!html) return [];
 
-      const rosterSectionMatch = html.match(
-        /class="[^"]*roster-card[^"]*"[\s\S]*?<\/table>/i
-      );
-      if (!rosterSectionMatch) return [];
+      const activeIdx = html.search(/id="Active"|id="Player_Roster"|Active Squad/i);
+      const searchHtml = activeIdx !== -1 ? html.slice(activeIdx, activeIdx + 45000) : html;
 
-      const section = rosterSectionMatch[0];
       const players: RosterPlayer[] = [];
       const seen = new Set<string>();
 
@@ -109,9 +106,11 @@ async function fetchCs2RosterFromLiquipedia(
         /<tr[^>]*class="[^"]*Player[^"]*"[^>]*>([\s\S]*?)<\/tr>/gi;
       let rowMatch: RegExpExecArray | null;
 
-      while ((rowMatch = rowRegex.exec(section)) !== null && players.length < 6) {
+      while ((rowMatch = rowRegex.exec(searchHtml)) !== null && players.length < 6) {
         const rowHtml = rowMatch[1];
-        const idMatch = rowHtml.match(/class="ID"[\s\S]*?<a[^>]*>([^<]+)<\/a>/i);
+        const idMatch =
+          rowHtml.match(/class="[^"]*ID[^"]*"[\s\S]*?<a[^>]*>([^<]+)<\/a>/i) ||
+          rowHtml.match(/<a[^>]+title="[^"]+"[^>]*>([^<]{2,20})<\/a>/i);
         const nick = idMatch?.[1]?.trim();
         if (!nick || seen.has(nick.toLowerCase())) continue;
         seen.add(nick.toLowerCase());
@@ -141,14 +140,13 @@ async function fetchCs2RosterFromLiquipedia(
     const direct = await parsePage(directTitle);
     if (direct.length > 0) return direct;
 
-    // Fallback: поиск точного названия страницы через opensearch Liquipedia
     const searchUrl = `https://liquipedia.net/counterstrike/api.php?action=opensearch&search=${encodeURIComponent(
       teamName.trim()
     )}&limit=1&format=json`;
     const searchRes = await fetch(searchUrl, {
       headers: UA_HEADERS,
       cache: 'no-store',
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(3000),
     });
     if (!searchRes.ok) return [];
     const searchData = await searchRes.json();
@@ -189,7 +187,9 @@ export async function GET(request: NextRequest) {
 
     const { data: rawMatches, error } = await supabase
       .from('matches')
-      .select('id, slug, videogame, league_name, has_ukrainian_team, team1_name, team2_name, rosters')
+      .select(
+        'id, slug, videogame, league_name, has_ukrainian_team, team1_name, team2_name, rosters'
+      )
       .in('videogame', ['cs2', 'dota2'])
       .in('status', ['running', 'not_started'])
       .order('scheduled_at', { ascending: true })
@@ -209,8 +209,8 @@ export async function GET(request: NextRequest) {
         const hasT2 = Array.isArray(r.team2) && r.team2.length >= 3;
         return !hasT1 || !hasT2;
       })
-      .sort((a, b) => {
-        const score = (m: typeof a) => {
+      .sort((a: any, b: any) => {
+        const score = (m: any) => {
           let s = 0;
           if (m.has_ukrainian_team) s += 100;
           const league = String(m.league_name || '').toLowerCase();
