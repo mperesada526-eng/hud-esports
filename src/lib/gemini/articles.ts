@@ -9,9 +9,6 @@ interface GeneratedArticlePayload {
   content: string;
 }
 
-/**
- * Генерирует до `maxArticles` новых SEO-статей на украинском языке для предстоящих матчей
- */
 const KNOWN_ARTICLE_HEADINGS = [
   '\u0424\u043e\u0440\u043c\u0430 \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u0456\u043d\u0442\u0440\u0438\u0433\u0430 \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0456',
   '\u0424\u043e\u0440\u043c\u0430 \u043a\u043e\u043c\u0430\u043d\u0434 \u0442\u0430 \u0456\u043d\u0442\u0440\u0438\u0433\u0430',
@@ -22,6 +19,9 @@ const KNOWN_ARTICLE_HEADINGS = [
   '\u0406\u0441\u0442\u043e\u0440\u0456\u044f \u0437\u0443\u0441\u0442\u0440\u0456\u0447\u0435\u0439 \u0442\u0430 \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0430',
 ];
 
+/**
+ * Гарантированно разбивает склеенные "## Заголовок Текст..." на чистые H2-строки и абзацы (ASCII-safe)
+ */
 export function normalizeArticleMarkdown(raw: string): string {
   let text = raw
     .replace(/\r\n/g, '\n')
@@ -40,8 +40,11 @@ export function normalizeArticleMarkdown(raw: string): string {
   return text.replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/**
+ * Генерирует до `maxArticles` новых SEO-статей на украинском языке для предстоящих матчей
+ */
 export async function generateArticlesForUpcomingMatches(
-  maxArticles: number = 3
+  maxArticles: number = 2
 ): Promise<{ generated: number; errors: string[] }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -70,7 +73,7 @@ export async function generateArticlesForUpcomingMatches(
       (existingArticles || []).map((a) => a.match_id)
     );
 
-    // 2. Ищем предстоящие матчи с известными командами (не TBD), отдавая приоритет украинским
+    // 2. Ищем предстоящие ВАЖНЫЕ матчи (украинские команды или крупные турниры)
     const { data: upcomingMatches, error: matchesError } = await supabase
       .from('matches')
       .select('*')
@@ -81,7 +84,7 @@ export async function generateArticlesForUpcomingMatches(
       .gte('scheduled_at', new Date().toISOString())
       .order('has_ukrainian_team', { ascending: false })
       .order('scheduled_at', { ascending: true })
-      .limit(30);
+      .limit(40);
 
     if (matchesError || !upcomingMatches) {
       return {
@@ -92,17 +95,84 @@ export async function generateArticlesForUpcomingMatches(
       };
     }
 
+    const majorLeagueKeywords = [
+      'major',
+      'iem',
+      'blast',
+      'esl',
+      'pgl',
+      'dreamleague',
+      'international',
+      'ewc',
+      'masters',
+      'playoff',
+      'final',
+    ];
+
     const candidates = (upcomingMatches as MatchRecord[])
-      .filter((m) => !existingMatchIds.has(m.id))
+      .filter((m) => {
+        if (existingMatchIds.has(m.id)) return false;
+        const leagueLower = `${m.league_name || ''} ${m.serie_name || ''}`.toLowerCase();
+        const isMajor = majorLeagueKeywords.some((kw) => leagueLower.includes(kw));
+        return m.has_ukrainian_team || isMajor;
+      })
       .slice(0, maxArticles);
 
-    const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview'];
+    const candidateModels = [
+      'gemini-3.5-flash-lite',
+      'gemini-3-flash-preview',
+    ];
 
     for (const match of candidates) {
       try {
         const gameName =
           match.videogame === 'cs2' ? 'Counter-Strike 2 (CS2)' : 'Dota 2';
-        const kyivTime = new Intl.DateTimeFormat('uk-UA', { timeZone: 'Europe/Kyiv', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(match.scheduled_at));
+        const kyivTime = new Intl.DateTimeFormat('uk-UA', {
+          timeZone: 'Europe/Kyiv',
+          day: 'numeric',
+          month: 'long',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(new Date(match.scheduled_at));
+
+        // Подтягиваем реальные завершённые матчи для Data-Driven фактов
+        const t1Clean = match.team1_name.replace(/,/g, '');
+        const t2Clean = match.team2_name.replace(/,/g, '');
+        const [t1Res, t2Res] = await Promise.all([
+          supabase
+            .from('matches')
+            .select('team1_name, team1_score, team2_name, team2_score')
+            .eq('videogame', match.videogame)
+            .eq('status', 'finished')
+            .or(`team1_name.ilike.${t1Clean},team2_name.ilike.${t1Clean}`)
+            .order('scheduled_at', { ascending: false })
+            .limit(10),
+          supabase
+            .from('matches')
+            .select('team1_name, team1_score, team2_name, team2_score')
+            .eq('videogame', match.videogame)
+            .eq('status', 'finished')
+            .or(`team1_name.ilike.${t2Clean},team2_name.ilike.${t2Clean}`)
+            .order('scheduled_at', { ascending: false })
+            .limit(10),
+        ]);
+
+        const calcForm = (rows: any[] | null, team: string) => {
+          if (!rows || rows.length === 0) return 'немає свіжих даних у базі';
+          const lower = team.toLowerCase();
+          let wins = 0;
+          for (const r of rows) {
+            const isT1 = (r.team1_name || '').toLowerCase() === lower;
+            if (isT1 ? r.team1_score > r.team2_score : r.team2_score > r.team1_score) {
+              wins++;
+            }
+          }
+          const wr = Math.round((wins / rows.length) * 100);
+          return `${wins} перемог у ${rows.length} останніх матчах (вінрейт ${wr}%)`;
+        };
+
+        const t1Stats = calcForm(t1Res.data, match.team1_name);
+        const t2Stats = calcForm(t2Res.data, match.team2_name);
 
         const team1RosterStr =
           match.rosters?.team1?.map((p) => p.name).join(', ') ||
@@ -111,55 +181,59 @@ export async function generateArticlesForUpcomingMatches(
           match.rosters?.team2?.map((p) => p.name).join(', ') ||
           'основний склад уточнюється';
 
-        const prompt = `Ти — професійний український кіберспортивний журналіст та SEO-редактор.
-Напиши цікаву, інформативну та оптимізовану під пошуковий трафік Google статтю-анонс (прев'ю) майбутнього кіберспортивного матчу українською мовою.
+        const prompt = `Ти — аналітик кіберспортивного порталу HUD.UA.
+Створи коротке DATA-DRIVEN прев'ю великого матчу українською мовою БЕЗ "води" та загальних фраз. Використовуй тільки реальні цифри нижче:
 
-Дані про матч:
 - Дисципліна: ${gameName}
 - Турнір: ${match.league_name}${match.serie_name ? ` (${match.serie_name})` : ''}
-- Команда 1: ${match.team1_name} (Склад: ${team1RosterStr})
-- Команда 2: ${match.team2_name} (Склад: ${team2RosterStr})
-- Дата та час початку: ${kyivTime} за київським часом
-- Формат серії: BO${match.number_of_games}
-- Наявність української команди або гравців: ${match.has_ukrainian_team ? 'Так' : 'Ні'}
+- ${match.team1_name}: ${t1Stats} | Склад: ${team1RosterStr}
+- ${match.team2_name}: ${t2Stats} | Склад: ${team2RosterStr}
+- Формат: BO${match.number_of_games}
+- Старт за Києвом: ${kyivTime}
 
-Вимоги до тексту:
-1. Пиши живою, грамотною українською мовою без русизмів та канцеляризмів.
-2. Заголовок (title) має бути клікабельним та містити назви обох команд, назву гри та ключові слова (напр. "Анонс матчу...", "Протистояння...", "Де дивитись..."). Довжина до 85 символів.
-3. Короткий опис (excerpt) — 2 речення (до 180 символів), що розкривають головну інтригу зустрічі.
-4. Основний текст (content) — 3–4 змістовні абзаци (обсягом 1500–2200 символів). Використовуй підзаголовки формату "## Заголовок розділу" (наприклад: "## Форма команд та інтрига зустрічі", "## Склади колективів", "## Де та коли дивитись онлайн"). Не використовуй жирного виділення зірочками всередині абзаців, пиши чистим текстом з підзаголовками ##.
-5. Обов'язково вкажи точний час початку за Києвом (${kyivTime}) та згадай, що стежити за рахунком і трансляцією можна на нашому кіберспортивному порталі HUD.UA.`;
+Вимоги:
+1. Пиши стисло, фактами та цифрами, грамотною українською мовою.
+2. Заголовок (title) до 85 символів, із назвами команд та турніру.
+3. excerpt — 1-2 речення з головною статистикою (до 180 символів).
+4. content — 3 структуровані блоки через \\n\\n:
+\\n\\n## Факти та поточна форма\\n\\n (порівняй реальні вінрейт та серії)
+\\n\\n## Склади колективів\\n\\n (перелічи гравців)
+\\n\\n## Де та коли дивитись онлайн\\n\\n (вкажи ${kyivTime} за Києвом)`;
 
         let rawText: string | undefined;
         let lastModelErr: unknown = null;
 
         for (const modelName of candidateModels) {
-          try {
-            const response = await ai.models.generateContent({
-              model: modelName,
-              contents: prompt,
-              config: {
-                temperature: 0.7,
-                responseMimeType: 'application/json',
-                responseSchema: {
-                  type: Type.OBJECT,
-                  properties: {
-                    title: { type: Type.STRING },
-                    excerpt: { type: Type.STRING },
-                    content: { type: Type.STRING },
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              const response = await ai.models.generateContent({
+                model: modelName,
+                contents: prompt,
+                config: {
+                  temperature: 0.7,
+                  responseMimeType: 'application/json',
+                  responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                      title: { type: Type.STRING },
+                      excerpt: { type: Type.STRING },
+                      content: { type: Type.STRING },
+                    },
+                    required: ['title', 'excerpt', 'content'],
                   },
-                  required: ['title', 'excerpt', 'content'],
                 },
-              },
-            });
+              });
 
-            if (response.text) {
-              rawText = response.text;
-              break;
+              if (response.text) {
+                rawText = response.text;
+                break;
+              }
+            } catch (modelErr) {
+              lastModelErr = modelErr;
+              await new Promise((r) => setTimeout(r, 2000));
             }
-          } catch (modelErr) {
-            lastModelErr = modelErr;
           }
+          if (rawText) break;
         }
 
         if (!rawText) {
@@ -176,7 +250,7 @@ export async function generateArticlesForUpcomingMatches(
           slug: articleSlug,
           title: parsed.title.trim(),
           excerpt: parsed.excerpt.trim(),
-          content: parsed.content.trim(),
+          content: normalizeArticleMarkdown(parsed.content),
           videogame: match.videogame,
           league_name: match.league_name,
           team1_name: match.team1_name,
