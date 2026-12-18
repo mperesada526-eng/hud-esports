@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     }
 
     const [matchArticlesRes, fortniteArticleRes] = await Promise.all([
-      generateArticlesForUpcomingMatches(2),
+      generateArticlesForUpcomingMatches(4),
       generateFortniteNewsArticle(),
     ]);
 

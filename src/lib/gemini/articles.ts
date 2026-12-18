@@ -81,7 +81,7 @@ export async function generateArticlesForUpcomingMatches(
       .neq('team1_name', 'TBD')
       .neq('team2_name', 'TBD')
       .neq('videogame', 'fortnite')
-      .gte('scheduled_at', new Date().toISOString())
+      .gte('scheduled_at', new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString()).toISOString())
       .order('has_ukrainian_team', { ascending: false })
       .order('scheduled_at', { ascending: true })
       .limit(40);
