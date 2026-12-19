@@ -1,4 +1,4 @@
-import https from 'node:https';
+﻿import https from 'node:https';
 import zlib from 'node:zlib';
 import { GoogleGenAI, Type } from '@google/genai';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
@@ -304,7 +304,7 @@ export async function generateFortniteNewsArticle(): Promise<{
     let targetItem: FortniteApiNewsItem | null = null;
     let targetSlug = '';
 
-    for (const item of motds) {
+    for (const item of motds) { const textLower = (${item.title} ${item.tabTitle || ''} ${item.body || ''}).toLowerCase(); if (/(outfit|skin|bundle|double xp|xp|item shop|drake|marvel|doom|lego|festival|music|rocket racing|winterfest|cabin)/i.test(textLower)) continue; if (!/(fncs|cup|tournament|championship|competitive|ranked|patch|update|balance|reload|series|qualifier|finals)/i.test(textLower)) continue;
       const candidateSlug = `fortnite-${slugify(item.title)}-${item.id.slice(0, 8)}`;
       const { data: existing } = await supabase
         .from('articles')
@@ -386,7 +386,7 @@ export async function generateFortniteNewsArticle(): Promise<{
     const parsed = JSON.parse(rawText) as GeneratedFortniteArticle;
     const combinedLower = `${targetItem.title} ${targetItem.body}`.toLowerCase();
     const isUaRelated =
-      parsed.is_ukrainian ||
+      
       UKRAINIAN_FORTNITE_KEYWORDS.some((kw) => combinedLower.includes(kw));
 
     let { error: insertError } = await supabase.from('articles').insert({
@@ -415,7 +415,7 @@ export async function generateFortniteNewsArticle(): Promise<{
         title: parsed.title,
         excerpt: parsed.excerpt,
         content: parsed.content,
-        videogame: 'cs2',
+        videogame: 'fortnite',
         league_name: 'Fortnite • ' + (targetItem.tabTitle || 'Battle Royale'),
         team1_name: 'Fortnite',
         team1_logo: targetItem.tileImage || targetItem.image || 'https://upload.wikimedia.org/wikipedia/commons/7/7c/Fortnite_F_lettermark_logo.png',
