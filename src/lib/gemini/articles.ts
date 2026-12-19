@@ -4,7 +4,11 @@ import { slugify } from '@/lib/utils/slug';
 import { formatKyivDateTime } from '@/lib/utils/date';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-flash-latest',
+  'gemini-2.5-flash-lite',
+];
 
 export function normalizeArticleMarkdown(raw: string): string {
   return raw
@@ -48,36 +52,47 @@ async function callGemini(prompt: string): Promise<{
 } | null> {
   if (!GEMINI_API_KEY) return null;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+  let lastStatus = 0;
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.4,
-        responseMimeType: 'application/json',
-      },
-    }),
-  });
+  for (const model of GEMINI_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
 
-  if (!res.ok) {
-    throw new Error(`Gemini API HTTP ${res.status}`);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: 'application/json',
+        },
+      }),
+    });
+
+    if (res.status === 404) {
+      lastStatus = 404;
+      continue;
+    }
+
+    if (!res.ok) {
+      throw new Error(`Gemini API HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) return null;
+
+    const parsed = JSON.parse(text);
+    if (!parsed?.title || !parsed?.excerpt || !parsed?.content) return null;
+
+    return {
+      title: String(parsed.title).trim(),
+      excerpt: String(parsed.excerpt).trim(),
+      content: normalizeArticleMarkdown(String(parsed.content)),
+    };
   }
 
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) return null;
-
-  const parsed = JSON.parse(text);
-  if (!parsed?.title || !parsed?.excerpt || !parsed?.content) return null;
-
-  return {
-    title: String(parsed.title).trim(),
-    excerpt: String(parsed.excerpt).trim(),
-    content: normalizeArticleMarkdown(String(parsed.content)),
-  };
+  throw new Error(`Gemini API HTTP ${lastStatus || 404} (жодна модель не доступна)`);
 }
 
 export async function generateArticlesForUpcomingMatches(
