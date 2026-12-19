@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Newspaper, Calendar, ArrowRight, Trophy } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
