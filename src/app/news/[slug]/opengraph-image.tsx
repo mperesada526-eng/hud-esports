@@ -1,69 +1,191 @@
-import { ImageResponse } from 'next/og';
+﻿import { ImageResponse } from 'next/og';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-export const alt = 'HUD.UA - Esports News';
-export const size = { width: 1200, height: 630 };
+export const runtime = 'edge';
+export const alt = 'HUD.UA — Новини кіберспорту';
+export const size = {
+  width: 1200,
+  height: 630,
+};
 export const contentType = 'image/png';
 
-interface Props {
+export default async function Image({
+  params,
+}: {
   params: Promise<{ slug: string }>;
-}
-
-export default async function NewsOpenGraphImage({ params }: Props) {
+}) {
   const { slug } = await params;
   const supabase = createSupabaseServerClient();
 
   const { data: article } = await supabase
     .from('articles')
-    .select('title, videogame, league_name, team1_name, team1_logo, team2_name, team2_logo')
+    .select('title, videogame, league_name')
     .eq('slug', slug)
-    .maybeSingle();
+    .single();
 
-  const title = article?.title || 'HUD.UA Esports News';
-  const league = article?.league_name || 'Esports News';
-  const game = (article?.videogame || 'cs2').toUpperCase();
-
-  const accentColor =
-    article?.videogame === 'cs2' ? '#f59e0b' : article?.videogame === 'fortnite' ? '#60a5fa' : '#ef4444';
+  const title = article?.title || 'Новини та аналітика кіберспорту';
+  const videogame = article?.videogame || 'cs2';
+  const league = article?.league_name || '';
 
   const gameLabel =
-    article?.videogame === 'cs2' ? 'COUNTER-STRIKE 2' : article?.videogame === 'fortnite' ? 'FORTNITE COMPETITIVE' : 'DOTA 2';
+    videogame === 'fortnite'
+      ? 'FORTNITE'
+      : videogame === 'dota2'
+      ? 'DOTA 2'
+      : 'CS2';
+
+  const accentColor =
+    videogame === 'fortnite'
+      ? '#38bdf8'
+      : videogame === 'dota2'
+      ? '#f87171'
+      : '#fb923c';
 
   return new ImageResponse(
     (
-      <div style={{ width: '1200px', height: '630px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', backgroundColor: '#09090b', backgroundImage: 'radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.18), transparent 45%), radial-gradient(circle at 15% 85%, rgba(59, 130, 246, 0.14), transparent 45%)', padding: '56px 64px', color: '#ffffff', fontFamily: 'sans-serif', border: '2px solid #27272a' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <div style={{ width: '44px', height: '44px', borderRadius: '12px', backgroundColor: '#09090b', border: '2px solid #10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981', fontSize: '24px', fontWeight: 900 }}>H</div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: '28px', fontWeight: 900, letterSpacing: '1px' }}>HUD.UA</span>
-              <span style={{ fontSize: '14px', color: '#a1a1aa' }}>{'\u041a\u0406\u0411\u0415\u0420\u0421\u041f\u041e\u0420\u0422\u0418\u0412\u041d\u0418\u0419 \u041f\u041e\u0420\u0422\u0410\u041b \u0423\u041a\u0420\u0410\u0407\u041d\u0418'}</span>
-            </div>
-          </div>
-          <div style={{ padding: '10px 20px', borderRadius: '12px', backgroundColor: 'rgba(255, 255, 255, 0.06)', border: '1px solid rgba(255, 255, 255, 0.15)', color: accentColor, fontSize: '18px', fontWeight: 800, letterSpacing: '1px' }}>{gameLabel}</div>
-        </div>
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          backgroundColor: '#09090b',
+          padding: '72px 80px',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          position: 'relative',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            top: '-120px',
+            right: '-120px',
+            width: '480px',
+            height: '480px',
+            borderRadius: '9999px',
+            background: `radial-gradient(circle, ${accentColor}18 0%, transparent 70%)`,
+          }}
+        />
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '40px', marginTop: '10px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: '18px' }}>
-            <span style={{ fontSize: '20px', fontWeight: 700, color: '#10b981', textTransform: 'uppercase', letterSpacing: '1.5px' }}>{league}</span>
-            <div style={{ fontSize: title.length > 65 ? '42px' : '48px', fontWeight: 900, lineHeight: 1.18, color: '#fafafa', display: 'flex' }}>{title.length > 105 ? `${title.slice(0, 102)}...` : title}</div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: '8px 18px',
+              borderRadius: '9999px',
+              border: `1.5px solid ${accentColor}55`,
+              backgroundColor: `${accentColor}12`,
+              color: accentColor,
+              fontSize: 22,
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+            }}
+          >
+            {gameLabel}
           </div>
 
-          {(article?.team1_logo || article?.team2_logo) && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', padding: '28px', borderRadius: '24px', backgroundColor: '#18181b', border: '1px solid #27272a' }}>
-              {article.team1_logo && <img src={article.team1_logo} alt={article.team1_name || game} width={110} height={110} style={{ objectFit: 'contain' }} />}
-              {article.team1_logo && article.team2_logo && <span style={{ fontSize: '26px', fontWeight: 900, color: '#71717a' }}>VS</span>}
-              {article.team2_logo && <img src={article.team2_logo} alt={article.team2_name || game} width={110} height={110} style={{ objectFit: 'contain' }} />}
+          {league && (
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 500,
+                color: '#a1a1aa',
+                letterSpacing: '0.02em',
+              }}
+            >
+              {league.length > 42 ? `${league.slice(0, 42)}…` : league}
             </div>
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #27272a', paddingTop: '20px', color: '#a1a1aa', fontSize: '20px' }}>
-          <span>{'\u0410\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0430 \u2022 \u0421\u043a\u043b\u0430\u0434\u0438 \u043a\u043e\u043c\u0430\u043d\u0434 \u2022 \u0420\u043e\u0437\u043a\u043b\u0430\u0434 \u043c\u0430\u0442\u0447\u0456\u0432'}</span>
-          <span style={{ color: '#10b981', fontWeight: 700 }}>hud.com.ua</span>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            maxWidth: '980px',
+          }}
+        >
+          <div
+            style={{
+              fontSize: title.length > 68 ? 50 : 60,
+              fontWeight: 800,
+              lineHeight: 1.15,
+              color: '#fafafa',
+              letterSpacing: '-0.03em',
+            }}
+          >
+            {title}
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderTop: '1px solid #27272a',
+            paddingTop: '32px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '14px',
+            }}
+          >
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
+                border: '2px solid #10b981',
+                backgroundColor: '#10b98118',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#10b981',
+                fontSize: 20,
+                fontWeight: 900,
+              }}
+            >
+              H
+            </div>
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 800,
+                color: '#fafafa',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              HUD<span style={{ color: '#10b981' }}>.UA</span>
+            </div>
+          </div>
+
+          <div
+            style={{
+              fontSize: 22,
+              fontWeight: 500,
+              color: '#71717a',
+              letterSpacing: '0.02em',
+            }}
+          >
+            CS2 • Dota 2 • Fortnite
+          </div>
         </div>
       </div>
     ),
-    { ...size }
+    {
+      ...size,
+    }
   );
 }

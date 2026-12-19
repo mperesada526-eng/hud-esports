@@ -14,8 +14,7 @@ function escapeHtml(value: string): string {
 async function sendTelegramMessage(
   botToken: string,
   chatId: string,
-  htmlText: string
-): Promise<{ ok: boolean; error?: string }> {
+  htmlText: string, disablePreview = false): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
       method: 'POST',
@@ -24,7 +23,7 @@ async function sendTelegramMessage(
         chat_id: chatId,
         text: htmlText,
         parse_mode: 'HTML',
-        disable_web_page_preview: false,
+        disable_web_page_preview: disablePreview,
       }),
       signal: AbortSignal.timeout(8000),
     });
@@ -144,7 +143,7 @@ export async function GET(request: NextRequest) {
       `📺 Усі трансляції та лайв-результати: <a href="${siteUrl}">HUD.UA</a>`,
     ].join('\n');
 
-    const tg = await sendTelegramMessage(botToken, chatId, text);
+    const tg = await sendTelegramMessage(botToken, chatId, text, true);
     return NextResponse.json({ success: tg.ok, sent: tg.ok, count: matches.length, error: tg.error });
   } catch (err) {
     return NextResponse.json(
