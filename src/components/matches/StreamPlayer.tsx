@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect } from 'react';
 import { Tv, ExternalLink, Radio, Play } from 'lucide-react';
@@ -82,16 +82,15 @@ export function StreamPlayer({
     ? buildSafeEmbedUrl(currentStream, hostname)
     : null;
 
-  const fallbackTwitchUrl = isCs2
-    ? 'https://www.twitch.tv/cs2_maincast'
-    : isFortnite
-    ? 'https://www.twitch.tv/fortnite'
-    : 'https://www.twitch.tv/dota2_maincast';
+  const twitchSearchQuery = encodeURIComponent(
+    isFortnite ? `${team1Name} Fortnite` : `${team1Name} ${team2Name}`
+  );
+  const twitchSearchUrl = `https://www.twitch.tv/search?term=${twitchSearchQuery}`;
 
   const youtubeSearchQuery = encodeURIComponent(
     isFortnite
       ? `${team1Name} Fortnite FNCS трансляція`
-      : `${team1Name} ${team2Name} ${isCs2 ? 'CS2' : 'Dota 2'} трансляція українською Maincast`
+      : `${team1Name} ${team2Name} ${isCs2 ? 'CS2' : 'Dota 2'} live`
   );
   const youtubeSearchUrl = `https://www.youtube.com/results?search_query=${youtubeSearchQuery}`;
 
@@ -167,29 +166,30 @@ export function StreamPlayer({
           <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 max-w-md">
             {isFortnite ? (
               <>
-                Ви можете перейти на офіційний канал{' '}
-                <strong className="text-zinc-200">Fortnite Competitive</strong>{' '}
-                на Twitch або знайти запис турніру на YouTube.
+                Офіційне посилання на стрім поки не додано. Ви можете знайти
+                трансляцію турніру <strong className="text-zinc-200">{team1Name}</strong>{' '}
+                на Twitch або YouTube.
               </>
             ) : (
               <>
-                Ви можете перейти на офіційний українськомовний канал студії{' '}
-                <strong className="text-zinc-200">Maincast</strong> або знайти
-                запис гри на YouTube.
+                Офіційне посилання на стрім поки не додано. Ви можете знайти
+                трансляцію матчу{' '}
+                <strong className="text-zinc-200">
+                  {team1Name} vs {team2Name}
+                </strong>{' '}
+                на Twitch або YouTube.
               </>
             )}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
             <a
-              href={fallbackTwitchUrl}
+              href={twitchSearchUrl}
               target="_blank"
               rel="noopener noreferrer nofollow"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9146FF] hover:bg-[#7c2cf5] text-white text-sm font-semibold transition-colors"
             >
-              <span>
-                {isFortnite ? 'Twitch Fortnite Official' : 'Twitch Maincast (UA)'}
-              </span>
+              <span>Знайти на Twitch</span>
               <ExternalLink className="w-4 h-4" />
             </a>
 
@@ -208,19 +208,9 @@ export function StreamPlayer({
 
       <div className="px-4 py-3 bg-zinc-900/60 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
         <span>
-          {isFortnite
-            ? 'Офіційна трансляція турніру:'
-            : 'Українська студія трансляцій:'}{' '}
-          <a
-            href={fallbackTwitchUrl}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="text-emerald-400 hover:underline font-medium"
-          >
-            {isFortnite
-              ? 'Fortnite Competitive (Twitch)'
-              : `Maincast (${isCs2 ? 'CS2' : 'Dota 2'})`}
-          </a>
+          {currentStream
+            ? `Джерело трансляції: ${getLanguageBadge(currentStream.language)}`
+            : 'Прямий ефір з’являється за наявності офіційного каналу в базі турніру'}
         </span>
 
         {currentStream?.raw_url && (
