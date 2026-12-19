@@ -1,7 +1,6 @@
 ﻿import { ImageResponse } from 'next/og';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-export const runtime = 'edge';
 export const alt = 'HUD.UA — Новини кіберспорту';
 export const size = {
   width: 1200,
@@ -52,22 +51,9 @@ export default async function Image({
           justifyContent: 'space-between',
           backgroundColor: '#09090b',
           padding: '72px 80px',
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          position: 'relative',
+          borderTop: `6px solid ${accentColor}`,
         }}
       >
-        <div
-          style={{
-            position: 'absolute',
-            top: '-120px',
-            right: '-120px',
-            width: '480px',
-            height: '480px',
-            borderRadius: '9999px',
-            background: `radial-gradient(circle, ${accentColor}18 0%, transparent 70%)`,
-          }}
-        />
-
         <div
           style={{
             display: 'flex',
@@ -79,14 +65,13 @@ export default async function Image({
             style={{
               display: 'flex',
               alignItems: 'center',
-              padding: '8px 18px',
+              padding: '8px 20px',
               borderRadius: '9999px',
-              border: `1.5px solid ${accentColor}55`,
-              backgroundColor: `${accentColor}12`,
+              border: `2px solid ${accentColor}`,
+              backgroundColor: '#18181b',
               color: accentColor,
               fontSize: 22,
               fontWeight: 700,
-              letterSpacing: '0.08em',
             }}
           >
             {gameLabel}
@@ -95,10 +80,10 @@ export default async function Image({
           {league && (
             <div
               style={{
+                display: 'flex',
                 fontSize: 24,
                 fontWeight: 500,
                 color: '#a1a1aa',
-                letterSpacing: '0.02em',
               }}
             >
               {league.length > 42 ? `${league.slice(0, 42)}…` : league}
@@ -110,16 +95,16 @@ export default async function Image({
           style={{
             display: 'flex',
             flexDirection: 'column',
-            maxWidth: '980px',
+            maxWidth: '1000px',
           }}
         >
           <div
             style={{
-              fontSize: title.length > 68 ? 50 : 60,
+              display: 'flex',
+              fontSize: title.length > 68 ? 48 : 58,
               fontWeight: 800,
-              lineHeight: 1.15,
+              lineHeight: 1.2,
               color: '#fafafa',
-              letterSpacing: '-0.03em',
             }}
           >
             {title}
@@ -144,16 +129,16 @@ export default async function Image({
           >
             <div
               style={{
-                width: '36px',
-                height: '36px',
+                width: '40px',
+                height: '40px',
                 borderRadius: '10px',
                 border: '2px solid #10b981',
-                backgroundColor: '#10b98118',
+                backgroundColor: '#064e3b',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#10b981',
-                fontSize: 20,
+                fontSize: 22,
                 fontWeight: 900,
               }}
             >
@@ -161,22 +146,23 @@ export default async function Image({
             </div>
             <div
               style={{
-                fontSize: 28,
+                display: 'flex',
+                fontSize: 30,
                 fontWeight: 800,
                 color: '#fafafa',
-                letterSpacing: '-0.02em',
               }}
             >
-              HUD<span style={{ color: '#10b981' }}>.UA</span>
+              HUD
+              <span style={{ color: '#10b981' }}>.UA</span>
             </div>
           </div>
 
           <div
             style={{
+              display: 'flex',
               fontSize: 22,
               fontWeight: 500,
               color: '#71717a',
-              letterSpacing: '0.02em',
             }}
           >
             CS2 • Dota 2 • Fortnite
