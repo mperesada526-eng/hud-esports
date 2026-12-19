@@ -89,7 +89,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
                       <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${isCs2 ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30' : isFortnite ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30' : 'bg-red-500/15 text-red-400 border border-red-500/30'}`}>
                         {isCs2 ? 'CS2' : isFortnite ? 'Fortnite' : 'Dota 2'}
                       </span>
-                      {article.is_ukrainian && (
+                      {!isFortnite && article.is_ukrainian && (
                         <span className="px-1.5 py-0.5 rounded bg-blue-500/15 border border-yellow-400/30 text-[10px] font-semibold text-yellow-300">UA</span>
                       )}
                     </div>
