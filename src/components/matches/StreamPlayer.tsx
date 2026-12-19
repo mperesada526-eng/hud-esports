@@ -159,6 +159,8 @@ export function StreamPlayer({
           <h3 className="text-base sm:text-lg font-bold text-zinc-100">
             {status === 'finished'
               ? 'Пряма трансляція завершена'
+              : status === 'running'
+              ? 'Офіційне посилання на стрім не прив’язано'
               : isFortnite
               ? 'Офіційний плеєр турніру з’явиться перед стартом лобі'
               : 'Офіційний плеєр з’явиться перед початком гри'}
