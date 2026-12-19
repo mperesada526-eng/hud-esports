@@ -698,9 +698,7 @@ export default async function MatchPage({ params }: MatchPageProps) {
                   : `Анонс та огляд матчу ${match.team1_name} — ${match.team2_name}`}
               </h2>
             </div>
-            <p className="text-sm text-zinc-300 leading-relaxed">
-              {seoParagraph}
-            </p>
+            <p className="text-sm text-zinc-300 leading-relaxed">{seoParagraph.replace(/\s*(Орієнтовний\s+)?Склад[^.]*уточнюється\./gi, "").trim()}</p>
             <ShareButtons
               url={`${siteUrl}/match/${slug}`}
               title={
