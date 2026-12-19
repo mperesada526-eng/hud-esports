@@ -5,9 +5,9 @@ import { formatKyivDateTime } from '@/lib/utils/date';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODELS = [
-  'gemini-2.5-flash',
-  'gemini-flash-latest',
   'gemini-2.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-2.5-flash',
 ];
 
 export function normalizeArticleMarkdown(raw: string): string {
@@ -60,6 +60,7 @@ async function callGemini(prompt: string): Promise<{
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {

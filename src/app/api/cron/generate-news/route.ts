@@ -34,7 +34,6 @@ export async function GET(request: NextRequest) {
     const startTime = Date.now();
     const supabase = createSupabaseAdminClient();
 
-    // Подчищаем старые статьи со склеенными "## " прямо в базе Supabase
     const { data: dirtyArticles } = await supabase
       .from('articles')
       .select('id, slug, content')
@@ -53,7 +52,7 @@ export async function GET(request: NextRequest) {
     }
 
     const [matchArticlesRes, fortniteArticleRes] = await Promise.all([
-      generateArticlesForUpcomingMatches(2),
+      generateArticlesForUpcomingMatches(1),
       generateFortniteNewsArticle(),
     ]);
 
