@@ -304,7 +304,7 @@ export async function generateFortniteNewsArticle(): Promise<{
     let targetItem: FortniteApiNewsItem | null = null;
     let targetSlug = '';
 
-    for (const item of motds) { const textLower = (${item.title} ${item.tabTitle || ''} ${item.body || ''}).toLowerCase(); if (/(outfit|skin|bundle|double xp|xp|item shop|drake|marvel|doom|lego|festival|music|rocket racing|winterfest|cabin)/i.test(textLower)) continue; if (!/(fncs|cup|tournament|championship|competitive|ranked|patch|update|balance|reload|series|qualifier|finals)/i.test(textLower)) continue;
+    for (const item of motds) { const textLower = [item.title, item.tabTitle, item.body].filter(Boolean).join(" ").toLowerCase(); if (/(outfit|skin|bundle|double xp|xp|item shop|drake|marvel|doom|lego|festival|music|rocket racing|winterfest|cabin)/i.test(textLower)) continue; if (!/(fncs|cup|tournament|championship|competitive|ranked|patch|update|balance|reload|series|qualifier|finals)/i.test(textLower)) continue;
       const candidateSlug = `fortnite-${slugify(item.title)}-${item.id.slice(0, 8)}`;
       const { data: existing } = await supabase
         .from('articles')
