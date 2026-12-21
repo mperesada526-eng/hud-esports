@@ -1,4 +1,4 @@
-﻿import type { Metadata } from 'next';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -707,19 +707,6 @@ export default async function MatchPage({ params }: MatchPageProps) {
                   : `${match.team1_name} vs ${match.team2_name} — дивитись онлайн на HUD.UA`
               }
             />
-            <div className="pt-3 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm text-zinc-400">
-                Сповіщення про початок матчів NAVI, Monte та B8 у Telegram
-              </div>
-              <a
-                href="https://t.me/hudua_esports"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 hover:bg-sky-500/25 transition-colors text-xs sm:text-sm font-bold shrink-0"
-              >
-                <span>Підписатися на @hudua_esports</span>
-              </a>
-            </div>
           </section>
         </div>
 
