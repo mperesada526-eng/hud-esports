@@ -1,3 +1,4 @@
+import Script from 'next/script';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
@@ -87,6 +88,8 @@ export default function RootLayout({
           {children}
         </main>
         <Footer />
+      
+        <Script src="https://bauval.org/14/1a834a8feedade6025fbaba0d830258b" strategy="afterInteractive" data-cfasync="false" />
       </body>
     </html>
   );
